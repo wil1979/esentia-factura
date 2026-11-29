@@ -20,7 +20,8 @@
         <div class="header-nav">
             <button class="nav-btn active" onclick="switchView('pos', event)">🧾 Facturación</button>
             <button class="nav-btn" onclick="switchView('inventory', event)">📦 Inventario</button>
-            <button class="nav-btn" onclick="switchView('receivables', event)"> Cuentas por Cobrar</button>
+            <button class="nav-btn" onclick="switchView('receivables', event)">💰 Cuentas por Cobrar</button>
+            <button class="nav-btn" onclick="switchView('reports', event)">📊 Reportes</button>
         </div>
         <div style="font-size: 0.85rem; color: var(--text-light);" id="currentDate"></div>
     </div>
@@ -268,6 +269,58 @@
                         <div class="spinner" style="margin: 0 auto 15px;"></div>
                         Cargando facturas pendientes...
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- VISTA REPORTES -->
+    <div class="main-container report-view" id="view-reports" style="display: none;">
+        <div class="left-panel" style="grid-column: 1 / -1;">
+            <div class="card">
+                <div class="report-heading">
+                    <div>
+                        <div class="card-title">📊 Reportes financieros</div>
+                        <div class="report-subtitle">Ventas, pagos efectuados, compras y utilidad del período seleccionado.</div>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="loadReports()">↻ Actualizar</button>
+                </div>
+                <div class="report-filters">
+                    <div class="form-group"><label for="reportStartDate">Desde</label><input type="date" id="reportStartDate"></div>
+                    <div class="form-group"><label for="reportEndDate">Hasta</label><input type="date" id="reportEndDate"></div>
+                    <button class="btn btn-success" onclick="loadReports()">🔎 Consultar</button>
+                </div>
+                <div id="reportStatus" class="report-status"></div>
+                <div class="report-stats">
+                    <div class="stat-card"><div class="stat-value" id="repSales">₡0.00</div><div class="stat-label">Ventas facturadas</div></div>
+                    <div class="stat-card"><div class="stat-value" id="repCollected">₡0.00</div><div class="stat-label">Pagos efectuados</div></div>
+                    <div class="stat-card"><div class="stat-value" id="repPurchases">₡0.00</div><div class="stat-label">Compras aprobadas</div></div>
+                    <div class="stat-card"><div class="stat-value" id="repProfit">₡0.00</div><div class="stat-label">Ganancia cobrada</div></div>
+                </div>
+                <div class="report-summary-grid">
+                    <div class="report-summary-box"><span>Saldo pendiente generado</span><strong id="repPending">₡0.00</strong></div>
+                    <div class="report-summary-box"><span>Costo de productos vendidos</span><strong id="repCost">₡0.00</strong></div>
+                    <div class="report-summary-box"><span>Margen sobre pagos</span><strong id="repMargin">0.00%</strong></div>
+                    <div class="report-summary-box"><span>Facturas del período</span><strong id="repInvoiceCount">0</strong></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">🧾 Detalle de ventas y pagos</div>
+                <div class="report-table-wrap">
+                    <table class="inventory-table report-table">
+                        <thead><tr><th>Fecha</th><th>Factura</th><th>Cliente</th><th>Venta</th><th>Pagado</th><th>Costo cobrado</th><th>Ganancia</th><th>Saldo</th></tr></thead>
+                        <tbody id="reportSalesBody"><tr><td colspan="8" class="report-empty">Seleccione el período y consulte.</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">📦 Compras aprobadas</div>
+                <div class="report-table-wrap">
+                    <table class="inventory-table report-table">
+                        <thead><tr><th>Fecha</th><th>Orden</th><th>Proveedor</th><th>Productos</th><th>Total</th></tr></thead>
+                        <tbody id="reportPurchasesBody"><tr><td colspan="5" class="report-empty">Seleccione el período y consulte.</td></tr></tbody>
+                    </table>
                 </div>
             </div>
         </div>

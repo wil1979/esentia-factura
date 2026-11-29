@@ -1174,15 +1174,18 @@ function switchView(view, event) {
     const inventory = document.getElementById('view-inventory');
     const receivables = document.getElementById('view-receivables');
     const purchase = document.getElementById('view-purchase');
+    const reports = document.getElementById('view-reports');
     if (pos) pos.style.display = view === 'pos' ? 'grid' : 'none';
     if (inventory) inventory.style.display = view === 'inventory' ? 'grid' : 'none';
     if (receivables) receivables.style.display = view === 'receivables' ? 'grid' : 'none';
     if (purchase) purchase.style.display = view === 'purchase' ? 'block' : 'none';
+    if (reports) reports.style.display = view === 'reports' ? 'block' : 'none';
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
     if (event && event.target && event.target.classList) event.target.classList.add('active');
     if (view === 'inventory') { renderInventoryTable(); loadStockMovements(); }
     else if (view === 'receivables') { loadReceivables(); }
     else if (view === 'purchase') { loadPurchaseOrders(); }
+    else if (view === 'reports') { initReportDates(); loadReports(); }
 }
 
 // ==========================================
@@ -1593,6 +1596,14 @@ async function saveInvoice() {
             }
             const shipSave = getShippingTotals();
             const effectiveTransport = requiresShipping ? shipSave.net : 0;
+            const invoiceItems = cart.map(item => {
+                const product = allProducts.find(p => String(p.id) === String(item.id));
+                const stock = getStockForProduct(product);
+                return {
+                    ...item,
+                    costoUnitario: parseFloat(item.costoUnitario) || parseFloat(stock?.costoUnitario) || 0
+                };
+            });
             const invoiceRef = db.collection('facturas').doc();
             const invoiceData = {
                 numero: currentInvoiceNumber,
@@ -1605,7 +1616,7 @@ async function saveInvoice() {
                 clienteCanton: requiresShipping && currentClient ? (currentClient.canton || '') : '',
                 clienteDistrito: requiresShipping && currentClient ? (currentClient.distrito || '') : '',
                 requiereEnvio: requiresShipping,
-                items: cart,
+                items: invoiceItems,
                 subtotal: currentSubtotal,
                 impuesto: currentIva,
                 transporte: effectiveTransport,
@@ -1876,6 +1887,148 @@ function filterMovements(filter, element) {
 }
 
 // ==========================================
+// REPORTES: VENTAS, PAGOS, COMPRAS Y UTILIDAD
+// ==========================================
+function reportDateValue(value) {
+    if (!value) return null;
+    if (value.toDate) return value.toDate();
+    const date = new Date(value);
+    return isNaN(date.getTime()) ? null : date;
+}
+
+function reportDateKey(value) {
+    const date = reportDateValue(value);
+    if (!date) return '';
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function getInvoicePaidAmount(invoice) {
+    const abonos = Array.isArray(invoice?.abonos) ? invoice.abonos : [];
+    const paidByAbonos = abonos.reduce((sum, payment) => sum + (parseFloat(payment.monto) || 0), 0);
+    // Compatibilidad con facturas históricas: las ventas guardadas como pagadas
+    // antes de registrar abonos representan una venta cobrada de contado.
+    if (paidByAbonos <= 0 && invoice?.estado === 'pagada') return Math.max(0, parseFloat(invoice.total) || 0);
+    return Math.max(0, paidByAbonos);
+}
+
+function getReportCostForInvoice(invoice, movementCostMap) {
+    const items = Array.isArray(invoice?.items) ? invoice.items : [];
+    return items.reduce((sum, item) => {
+        const qty = parseFloat(item.cantidad) || 0;
+        let unitCost = parseFloat(item.costoUnitario) || 0;
+        if (!unitCost) {
+            const key = `${invoice.numero || ''}|${item.id || ''}`;
+            unitCost = parseFloat(movementCostMap.get(key)) || 0;
+        }
+        if (!unitCost) {
+            const product = allProducts.find(p => String(p.id) === String(item.id));
+            unitCost = parseFloat(getStockForProduct(product)?.costoUnitario) || 0;
+        }
+        return sum + qty * unitCost;
+    }, 0);
+}
+
+function initReportDates() {
+    const start = document.getElementById('reportStartDate');
+    const end = document.getElementById('reportEndDate');
+    if (!start || !end) return;
+    if (!start.value) {
+        const now = new Date();
+        start.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    }
+    if (!end.value) end.value = reportDateKey(new Date());
+}
+
+function setReportMoney(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = `₡${formatMoney(value)}`;
+}
+
+async function loadReports() {
+    const status = document.getElementById('reportStatus');
+    const salesBody = document.getElementById('reportSalesBody');
+    const purchasesBody = document.getElementById('reportPurchasesBody');
+    if (!salesBody || !purchasesBody) return;
+    initReportDates();
+    const startValue = document.getElementById('reportStartDate')?.value;
+    const endValue = document.getElementById('reportEndDate')?.value;
+    if (!startValue || !endValue || startValue > endValue) {
+        if (status) status.textContent = 'Seleccione un rango de fechas válido.';
+        return;
+    }
+    if (status) status.textContent = 'Cargando información...';
+    salesBody.innerHTML = '<tr><td colspan="8" class="report-empty">Cargando...</td></tr>';
+    purchasesBody.innerHTML = '<tr><td colspan="5" class="report-empty">Cargando...</td></tr>';
+    try {
+        const [invoiceSnap, purchaseSnap, movementSnap] = await Promise.all([
+            db.collection('facturas').get(),
+            db.collection('ordenes_compra').get(),
+            db.collection('stock_movements').where('type', '==', 'salida').get()
+        ]);
+        const movementCostMap = new Map();
+        movementSnap.forEach(doc => {
+            const m = doc.data();
+            const key = `${m.reference || ''}|${m.productId || ''}`;
+            const qty = parseFloat(m.quantity) || 0;
+            const cost = parseFloat(m.costoUnitario) || 0;
+            if (cost > 0 && (!movementCostMap.has(key) || qty > 0)) movementCostMap.set(key, cost);
+        });
+        const inRange = (value) => {
+            const key = reportDateKey(value);
+            return key && key >= startValue && key <= endValue;
+        };
+        const invoices = invoiceSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+            .filter(invoice => inRange(invoice.fecha));
+        const purchases = purchaseSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+            .filter(order => order.estado === 'aprobada' && inRange(order.fecha || order.ultimaActualizacion));
+        let sales = 0, collected = 0, pending = 0, cost = 0;
+        const rows = invoices.map(invoice => {
+            const total = Math.max(0, parseFloat(invoice.total) || 0);
+            const paid = Math.min(total, getInvoicePaidAmount(invoice));
+            const balance = Math.max(0, total - paid);
+            const fullCost = getReportCostForInvoice(invoice, movementCostMap);
+            const paidRatio = total > 0 ? paid / total : 0;
+            const paidCost = fullCost * paidRatio;
+            const profit = paid - paidCost;
+            sales += total; collected += paid; pending += balance; cost += paidCost;
+            const date = reportDateValue(invoice.fecha);
+            return { invoice, total, paid, balance, paidCost, profit, date };
+        }).sort((a, b) => (b.date || 0) - (a.date || 0));
+        const purchaseTotal = purchases.reduce((sum, order) => sum + (parseFloat(order.total) || 0), 0);
+        const profit = collected - cost;
+        setReportMoney('repSales', sales);
+        setReportMoney('repCollected', collected);
+        setReportMoney('repPurchases', purchaseTotal);
+        setReportMoney('repProfit', profit);
+        setReportMoney('repPending', pending);
+        setReportMoney('repCost', cost);
+        const margin = collected > 0 ? (profit / collected) * 100 : 0;
+        const marginEl = document.getElementById('repMargin');
+        if (marginEl) marginEl.textContent = `${margin.toFixed(2)}%`;
+        const countEl = document.getElementById('repInvoiceCount');
+        if (countEl) countEl.textContent = invoices.length;
+        salesBody.innerHTML = rows.length ? rows.map(({ invoice, total, paid, balance, paidCost, profit, date }) => `
+            <tr><td>${date ? date.toLocaleDateString('es-CR') : '-'}</td><td>${invoice.numero || 'S/N'}</td><td>${invoice.clienteNombre || 'Cliente Contado'}</td>
+            <td>₡${formatMoney(total)}</td><td>₡${formatMoney(paid)}</td><td>₡${formatMoney(paidCost)}</td>
+            <td class="${profit >= 0 ? 'report-positive' : 'report-negative'}">₡${formatMoney(profit)}</td><td>₡${formatMoney(balance)}</td></tr>`).join('')
+            : '<tr><td colspan="8" class="report-empty">No hay ventas en el período seleccionado.</td></tr>';
+        purchasesBody.innerHTML = purchases.length ? purchases.sort((a, b) => (reportDateValue(b.fecha || b.ultimaActualizacion) || 0) - (reportDateValue(a.fecha || a.ultimaActualizacion) || 0)).map(order => {
+            const date = reportDateValue(order.fecha || order.ultimaActualizacion);
+            return `<tr><td>${date ? date.toLocaleDateString('es-CR') : '-'}</td><td>${order.numero || 'S/N'}</td><td>${order.proveedor || '-'}</td><td>${(order.lineas || []).length}</td><td>₡${formatMoney(order.total || 0)}</td></tr>`;
+        }).join('') : '<tr><td colspan="5" class="report-empty">No hay compras aprobadas en el período seleccionado.</td></tr>';
+        if (status) status.textContent = `Período: ${startValue} al ${endValue}. Actualizado correctamente.`;
+    } catch (error) {
+        console.error('Error cargando reportes:', error);
+        if (status) status.textContent = 'No se pudo cargar el reporte: ' + error.message;
+        salesBody.innerHTML = '<tr><td colspan="8" class="report-empty">Error al cargar el reporte.</td></tr>';
+        purchasesBody.innerHTML = '<tr><td colspan="5" class="report-empty">Error al cargar el reporte.</td></tr>';
+    }
+}
+
+// ==========================================
 // CUENTAS POR COBRAR
 // ==========================================
 async function loadReceivables() {
@@ -1893,7 +2046,7 @@ async function loadReceivables() {
             const totalAbonado = abonos.reduce((sum, a) => sum + (parseFloat(a.monto) || 0), 0);
             const totalFactura = parseFloat(inv.total) || 0;
             const saldoPendiente = Math.max(0, totalFactura - totalAbonado);
-            if (saldoPendiente > 0) {
+            if (saldoPendiente > 1) {
                 const dateObj = inv.fecha?.toDate ? inv.fecha.toDate() : new Date(inv.fecha);
                 const today = new Date();
                 const diffTime = Math.abs(today - dateObj);
