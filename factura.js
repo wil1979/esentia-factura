@@ -749,6 +749,12 @@ function getStockStatus(stock) {
     return { status: 'ok', label: `Disponible: ${stock.cantidad}`, class: 'stock-ok' };
 }
 
+function getProductSalePrice(product) {
+    if (!product) return 0;
+    const stock = getStockForProduct(product);
+    return parseFloat(stock?.precioVenta) > 0 ? parseFloat(stock.precioVenta) : (parseFloat(product.precioBase) || 0);
+}
+
 function checkLowStockAlerts() {
     let lowStockCount = 0, outOfStockCount = 0;
     allStock.forEach(stock => {
@@ -1214,7 +1220,7 @@ function renderProducts(products) {
             <div class="stock-badge ${stockStatus.class}">${stockStatus.label}</div>
             <div class="product-category">${p.categoria}</div>
             <div class="product-name">${buildProductDescription(p.nombre, p.nombreOriginal)}</div>
-            <div class="product-price">Desde ₡${formatMoney(p.precioBase)}</div>
+            <div class="product-price">Desde ₡${formatMoney(getProductSalePrice(p))}</div>
             <div class="product-code">ID: ${p.id}</div>
         </div>`;
     }).join('');
@@ -1267,14 +1273,15 @@ function openProductModal(productId) {
     }
     const variantGroup = document.getElementById('variantGroup');
     const variantSelect = document.getElementById('modalVariantSelect');
+    const salePrice = getProductSalePrice(product);
     variantSelect.innerHTML = '';
     if (product.variantes && product.variantes.length > 0) {
         variantGroup.style.display = 'block';
-        if (product.precioBase > 0) {
+        if (salePrice > 0) {
             const opt = document.createElement('option');
             opt.value = 'base';
-            opt.textContent = `Tamaño Único / Base (₡${formatMoney(product.precioBase)})`;
-            opt.dataset.price = product.precioBase;
+            opt.textContent = `Tamaño Único / Base (₡${formatMoney(salePrice)})`;
+            opt.dataset.price = salePrice;
             variantSelect.appendChild(opt);
         }
         product.variantes.forEach(v => {
@@ -1306,7 +1313,7 @@ function getSelectedBasePrice(product) {
     if (variantSelect && variantSelect.style.display !== 'none' && variantSelect.value !== 'base') {
         return parseFloat(variantSelect.options[variantSelect.selectedIndex]?.dataset.price) || product.precioBase;
     }
-    return product.precioBase;
+    return getProductSalePrice(product);
 }
 
 function updateModalPricePreview() {
@@ -1348,7 +1355,7 @@ function confirmAddToCart() {
         return;
     }
 
-    let basePrice = parseFloat(product.precioBase) || 0;
+    let basePrice = getProductSalePrice(product);
     let variantName = '';
     const variantSelect = document.getElementById('modalVariantSelect');
     const variantGroup = document.getElementById('variantGroup');
@@ -1767,11 +1774,11 @@ function renderInventoryTable(filter = currentInventoryFilter, searchQuery = '')
             <tr>
                 <td><strong>${p.nombre}</strong><br><small style="color: #999;">ID: ${p.id}</small></td>
                 <td>${p.categoria}</td>
-                <td>₡${formatMoney(p.precioBase)}</td>
+                <td>₡${formatMoney(getProductSalePrice(p))}</td>
                 <td class="stock-cell ${stockCellClass}">${stockQty} ${stockStatus.status === 'out' ? '❌' : (stockStatus.status === 'low' ? '⚠️' : '✅')}</td>
                 <td>${stock ? `₡${formatMoney(stock.costoUnitario)}` : '-'}</td>
                 <td>${lastPurchase}</td>
-                <td><button class="btn btn-success btn-sm" onclick="openRestockModal('${p.id}')">📦 Reabastecer</button></td>
+                <td><button class="btn btn-info btn-sm" onclick="openInventoryEditModal('${p.id}')">✏️ Editar</button> <button class="btn btn-success btn-sm" onclick="openRestockModal('${p.id}')">📦 Reabastecer</button></td>
             </tr>`);
     });
     document.getElementById('invTotalProducts').textContent = totalProducts;
@@ -1789,6 +1796,94 @@ function filterInventory(filter, element) {
 }
 
 function filterInventoryTable(query) { renderInventoryTable(currentInventoryFilter, query); }
+
+function openInventoryEditorFromSearch() {
+    const query = (document.getElementById('inventorySearch')?.value || '').trim().toLowerCase();
+    if (!query) {
+        alert('Busque primero un producto por nombre o categoría.');
+        document.getElementById('inventorySearch')?.focus();
+        return;
+    }
+    const product = allProducts.find(p => String(p.id).toLowerCase() === query || (p.nombre || '').toLowerCase().includes(query));
+    if (!product) { alert(`No se encontró un producto para: ${query}`); return; }
+    openInventoryEditModal(product.id);
+}
+
+function openInventoryEditModal(productId) {
+    const product = allProducts.find(p => String(p.id) === String(productId));
+    if (!product) { alert('Producto no encontrado.'); return; }
+    const stock = getStockForProduct(product);
+    document.getElementById('inventoryEditProductId').value = product.id;
+    document.getElementById('inventoryEditProductName').textContent = buildProductDescription(product.nombre, product.nombreOriginal);
+    document.getElementById('inventoryEditProductIdLabel').textContent = `ID: ${product.id}`;
+    document.getElementById('inventoryEditQuantity').value = Math.max(0, parseInt(stock?.cantidad) || 0);
+    document.getElementById('inventoryEditCost').value = Math.max(0, parseFloat(stock?.costoUnitario) || 0);
+    document.getElementById('inventoryEditSalePrice').value = Math.max(0, parseFloat(stock?.precioVenta) || 0);
+    document.getElementById('inventoryEditNote').value = '';
+    document.getElementById('inventoryEditModal').classList.add('active');
+}
+
+function closeInventoryEditModal() {
+    document.getElementById('inventoryEditModal')?.classList.remove('active');
+}
+
+async function saveInventoryEdit() {
+    const productId = document.getElementById('inventoryEditProductId')?.value;
+    const product = allProducts.find(p => String(p.id) === String(productId));
+    if (!product) { alert('Producto no encontrado.'); return; }
+    const quantity = parseInt(document.getElementById('inventoryEditQuantity').value, 10);
+    const cost = parseFloat(document.getElementById('inventoryEditCost').value) || 0;
+    const salePrice = parseFloat(document.getElementById('inventoryEditSalePrice').value) || 0;
+    const note = document.getElementById('inventoryEditNote').value.trim();
+    if (!Number.isInteger(quantity) || quantity < 0) { alert('La cantidad debe ser un número entero igual o mayor que 0.'); return; }
+    if (cost < 0 || salePrice < 0) { alert('Los montos no pueden ser negativos.'); return; }
+    try {
+        const stockId = getStockDocId(product);
+        await db.runTransaction(async transaction => {
+            const stockRef = db.collection('stock').doc(stockId);
+            const stockDoc = await transaction.get(stockRef);
+            const oldData = stockDoc.exists ? stockDoc.data() : {};
+            const previousQuantity = parseInt(oldData.cantidad) || 0;
+            const data = {
+                ...oldData,
+                id: stockId,
+                nombre: oldData.nombre || product.nombre,
+                categoria: oldData.categoria || product.categoria,
+                cantidad: quantity,
+                costoUnitario: cost,
+                precioVenta: salePrice,
+                ultimaActualizacion: new Date().toISOString()
+            };
+            transaction.set(stockRef, data, { merge: true });
+            const movementRef = db.collection('stock_movements').doc();
+            transaction.set(movementRef, {
+                productId: product.id,
+                productName: product.nombre,
+                type: 'ajuste_inventario',
+                quantity: Math.abs(quantity - previousQuantity),
+                cantidadAnterior: previousQuantity,
+                cantidadNueva: quantity,
+                referencia: 'Edición manual de inventario',
+                reference: 'Edición manual de inventario',
+                costoUnitario: cost,
+                precioVenta: salePrice,
+                notes: note || 'Actualización manual de cantidad, costo o precio',
+                fecha: firebase.firestore.FieldValue.serverTimestamp(),
+                fechaLocal: new Date().toISOString()
+            });
+        });
+        closeInventoryEditModal();
+        await loadStock();
+        renderInventoryTable(currentInventoryFilter, document.getElementById('inventorySearch')?.value || '');
+        filterProducts(document.getElementById('productSearch')?.value || '');
+        checkLowStockAlerts();
+        if (document.getElementById('view-inventory')?.style.display !== 'none') await loadStockMovements();
+        alert(`✅ Inventario actualizado: ${product.nombre}`);
+    } catch (error) {
+        console.error('Error editando inventario:', error);
+        alert('No se pudo guardar el inventario: ' + error.message);
+    }
+}
 
 function openRestockModal(productId) {
     const product = allProducts.find(p => p.id === productId);
@@ -1863,9 +1958,10 @@ function renderMovementsTable(filter = currentMovementFilter) {
     tbody.innerHTML = filtered.map(m => {
         const dateObj = m.fecha?.toDate ? m.fecha.toDate() : new Date(m.fechaLocal);
         const dateStr = dateObj.toLocaleString('es-CR');
-        const typeIcon = m.type === 'entrada' ? '📥' : '📤';
-        const typeClass = m.type === 'entrada' ? 'color: var(--success);' : 'color: var(--danger);';
-        const typeLabel = m.type === 'entrada' ? 'ENTRADA' : 'SALIDA';
+        const isAdjustment = String(m.type || '').startsWith('ajuste_');
+        const typeIcon = isAdjustment ? '✏️' : (m.type === 'entrada' ? '📥' : '📤');
+        const typeClass = isAdjustment ? 'color: var(--info);' : (m.type === 'entrada' ? 'color: var(--success);' : 'color: var(--danger);');
+        const typeLabel = isAdjustment ? 'AJUSTE' : (m.type === 'entrada' ? 'ENTRADA' : 'SALIDA');
         return `
             <tr>
                 <td style="padding: 10px;">${dateStr}</td>

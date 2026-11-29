@@ -146,7 +146,10 @@
     <div class="main-container" id="view-inventory" style="display: none;">
         <div class="left-panel" style="grid-column: 1 / -1;">
             <div class="card">
-                <div class="card-title">📦 Gestión de Inventario</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div class="card-title" style="margin-bottom:0;">📦 Gestión de Inventario</div>
+                    <button class="btn btn-info btn-sm" onclick="openInventoryEditorFromSearch()">✏️ Editar inventario</button>
+                </div>
                 <div class="inventory-stats" id="inventoryStats">
                     <div class="stat-card">
                         <div class="stat-value" id="invTotalProducts">0</div>
@@ -184,7 +187,7 @@
                             <tr>
                                 <th>Producto</th>
                                 <th>Categoría</th>
-                                <th>Precio</th>
+                                <th>Precio venta</th>
                                 <th>Stock</th>
                                 <th>Costo Unit.</th>
                                 <th>Última Compra</th>
@@ -528,6 +531,45 @@
                     <input type="text" id="restockNote" placeholder="Ej: Compra a proveedor X">
                 </div>
                 <button class="btn btn-success" style="width: 100%; margin-top: 10px; padding: 12px;" onclick="confirmRestock()">✅ Confirmar Reabastecimiento</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR INVENTARIO -->
+    <div class="modal-overlay" id="inventoryEditModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✏️ Editar inventario</h3>
+                <button class="modal-close" onclick="closeInventoryEditModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="inventoryEditProductId">
+                <div style="background:#f9f5f0;padding:12px;border-radius:8px;margin-bottom:15px;">
+                    <div style="font-size:.8rem;color:var(--text-light);">Producto</div>
+                    <div id="inventoryEditProductName" style="font-weight:700;color:var(--primary);">-</div>
+                    <div id="inventoryEditProductIdLabel" style="font-size:.75rem;color:var(--text-light);margin-top:4px;"></div>
+                </div>
+                <div class="form-group">
+                    <label for="inventoryEditQuantity">Cantidad disponible *</label>
+                    <input type="number" id="inventoryEditQuantity" min="0" step="1" inputmode="numeric">
+                </div>
+                <div class="form-group">
+                    <label for="inventoryEditCost">Costo unitario de compra</label>
+                    <input type="number" id="inventoryEditCost" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="inventoryEditSalePrice">Monto de venta unitario</label>
+                    <input type="number" id="inventoryEditSalePrice" min="0" step="0.01" inputmode="decimal" placeholder="Usar precio del catálogo">
+                    <small style="color:var(--text-light);">Deje 0 para volver al precio del catálogo.</small>
+                </div>
+                <div class="form-group">
+                    <label for="inventoryEditNote">Motivo o nota del ajuste</label>
+                    <input type="text" id="inventoryEditNote" maxlength="180" placeholder="Ej: Corrección de inventario físico">
+                </div>
+                <div style="display:flex;gap:8px;margin-top:15px;">
+                    <button class="btn btn-secondary" style="flex:1;" onclick="closeInventoryEditModal()">Cancelar</button>
+                    <button class="btn btn-primary" style="flex:1;" onclick="saveInventoryEdit()">💾 Guardar cambios</button>
+                </div>
             </div>
         </div>
     </div>
