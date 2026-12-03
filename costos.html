@@ -1,1298 +1,2422 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora de Costos y Ganancias - Esencias y Velas</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-<!-- ... existing code ... -->
-    <!-- Barra Superior -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div id="header-icon-box" class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md smooth-transition">
-                    <svg id="header-icon-vela" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
-                    </svg>
-                    <svg id="header-icon-esencia" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Calculadora de Costos y Ganancias</h1>
-                    <p class="text-xs text-slate-500">Producción artesanal, precios de venta y simulación (₡ CRC)</p>
-                </div>
-            </div>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Costos y Ganancias - Esencias y Candelas</title>
+  <style>
+    :root {
+      --bg-page: #f4f5f7;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-focus: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
 
-            <!-- Selector de Pestañas -->
-            <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 w-full md:w-auto">
-                <button id="tab-btn-velas" onclick="cambiarPestana('velas')" class="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-amber-700 shadow-xs smooth-transition cursor-pointer">
-                    <span>🕯️</span> Velas / Candelas
-                </button>
-                <button id="tab-btn-esencias" onclick="cambiarPestana('esencias')" class="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 smooth-transition cursor-pointer">
-                    <span>💧</span> Esencias y Perfumes
-                </button>
-            </div>
+      /* Tema Velas / Candelas (Ámbar / Terracota) */
+      --vela-primary: #d97706;
+      --vela-primary-hover: #b45309;
+      --vela-soft: #fef3c7;
+      --vela-border: #fde68a;
+      --vela-text: #92400e;
 
-            <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
-                <button onclick="copiarResumenWhatsApp()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium shadow-sm smooth-transition cursor-pointer">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-                    </svg>
-                    Copiar Resumen
-                </button>
-                <button onclick="mostrarModalRestaurar()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium smooth-transition cursor-pointer" title="Restaurar valores originales">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    <span class="hidden sm:inline">Restaurar</span>
-                </button>
-            </div>
+      /* Tema Esencias (Índigo / Violeta) */
+      --esencia-primary: #4f46e5;
+      --esencia-primary-hover: #4338ca;
+      --esencia-soft: #eef2ff;
+      --esencia-border: #c7d2fe;
+      --esencia-text: #3730a3;
+
+      /* Estados */
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --success-border: #a7f3d0;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+
+    /* Barra superior */
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.35);
+      transition: background 0.25s ease;
+    }
+
+    .brand-badge.esencia-mode {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-light);
+    }
+
+    /* Pestañas */
+    .tabs-bar {
+      display: flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+
+    .tab-btn.active-vela {
+      background: #ffffff;
+      color: var(--vela-text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-btn.active-esencia {
+      background: #ffffff;
+      color: var(--esencia-text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Botones generales */
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-whatsapp {
+      background: #059669;
+      color: #ffffff;
+    }
+
+    .btn-whatsapp:hover {
+      background: #047857;
+    }
+
+    .btn-neutral {
+      background: #f1f5f9;
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .btn-neutral:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-vela {
+      background: var(--vela-primary);
+      color: #ffffff;
+    }
+
+    .btn-vela:hover {
+      background: var(--vela-primary-hover);
+    }
+
+    .btn-esencia {
+      background: var(--esencia-primary);
+      color: #ffffff;
+    }
+
+    .btn-esencia:hover {
+      background: var(--esencia-primary-hover);
+    }
+
+    .btn-danger-icon {
+      background: transparent;
+      color: #94a3b8;
+      border: 1px solid transparent;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .btn-danger-icon:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .btn-chip {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-chip:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    /* Contenedor Principal */
+    .container {
+      max-width: 1240px;
+      margin: 22px auto 0;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Tarjetas / Secciones */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fafbfc;
+    }
+
+    .card-header.vela-accent {
+      background: linear-gradient(to right, #fffbeb, #ffffff);
+    }
+
+    .card-header.esencia-accent {
+      background: linear-gradient(to right, #eef2ff, #ffffff);
+    }
+
+    .card-header.success-accent {
+      background: linear-gradient(to right, #ecfdf5, #ffffff);
+    }
+
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .step-num.vela { background: var(--vela-primary); }
+    .step-num.esencia { background: var(--esencia-primary); }
+    .step-num.success { background: var(--success); }
+
+    .card-header h2 {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .card-header p {
+      font-size: 0.8rem;
+      color: var(--text-light);
+    }
+
+    .card-body {
+      padding: 20px;
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 600px) {
+      .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .topbar-inner { flex-direction: column; align-items: stretch; }
+      .tabs-bar { width: 100%; }
+      .tab-btn { flex: 1; justify-content: center; }
+    }
+
+    /* Inputs y Formularios */
+    .field-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .field-box:focus-within {
+      background: #ffffff;
+      border-color: #64748b;
+      box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.12);
+    }
+
+    .field-box.highlight-vela {
+      background: #fffbeb;
+      border-color: var(--vela-border);
+    }
+
+    .field-box.highlight-esencia {
+      background: #eef2ff;
+      border-color: var(--esencia-border);
+    }
+
+    .field-box.highlight-success {
+      background: #ecfdf5;
+      border-color: var(--success-border);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .input-prefix, .input-suffix {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-light);
+      user-select: none;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      outline: none;
+      font-family: inherit;
+    }
+
+    select {
+      cursor: pointer;
+    }
+
+    .field-hint {
+      font-size: 0.75rem;
+      color: var(--text-light);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .field-hint.vela { color: var(--vela-text); }
+    .field-hint.esencia { color: var(--esencia-text); }
+    .field-hint.success { color: var(--success); }
+
+    /* Tablas responsivas */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-light);
+      padding: 10px 10px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 0.9rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .table-input {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .table-input:focus-within {
+      background: #ffffff;
+      border-color: #64748b;
+    }
+
+    .table-input input[type="number"] {
+      width: 85px;
+      text-align: right;
+      font-size: 0.92rem;
+    }
+
+    .table-input input[type="text"] {
+      min-width: 130px;
+      font-size: 0.92rem;
+    }
+
+    .badge-rate {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .badge-rate.vela {
+      background: var(--vela-soft);
+      color: var(--vela-text);
+    }
+
+    .badge-rate.esencia {
+      background: var(--esencia-soft);
+      color: var(--esencia-text);
+    }
+
+    /* Tarjetas de Modelos (Velas y Esencias) */
+    .model-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .model-card-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f8fafc;
+    }
+
+    .model-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .model-index {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .model-index.vela { background: var(--vela-primary); }
+    .model-index.esencia { background: var(--esencia-primary); }
+
+    .model-name-input {
+      font-size: 1rem !important;
+      font-weight: 800 !important;
+      border-bottom: 1px dashed transparent !important;
+      padding: 2px 4px;
+    }
+
+    .model-name-input:hover,
+    .model-name-input:focus {
+      border-bottom-color: #94a3b8 !important;
+      background: #ffffff !important;
+      border-radius: 4px;
+    }
+
+    .model-card-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .subgrid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .subgrid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .subgrid-2, .subgrid-3 { grid-template-columns: 1fr; }
+    }
+
+    .model-card-foot {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .foot-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      display: block;
+    }
+
+    .foot-profit {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #34d399;
+    }
+
+    .foot-profit.negative {
+      color: #f87171;
+    }
+
+    .foot-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: rgba(52, 211, 153, 0.16);
+      color: #6ee7b7;
+      margin-top: 2px;
+    }
+
+    .foot-badge.negative {
+      background: rgba(248, 113, 113, 0.16);
+      color: #fca5a5;
+    }
+
+    /* Controles de cantidad en simulador */
+    .qty-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .qty-input {
+      width: 64px !important;
+      text-align: center;
+      border: 1px solid var(--border) !important;
+      border-radius: 8px;
+      padding: 5px 4px;
+      background: #ffffff !important;
+    }
+
+    /* KPIs */
+    .kpi-box {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+
+    .kpi-box.danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+    }
+
+    .kpi-box.profit {
+      background: linear-gradient(135deg, #059669, #0f766e);
+      border-color: #047857;
+      color: #ffffff;
+    }
+
+    .kpi-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .kpi-box.danger .kpi-title { color: #b91c1c; }
+    .kpi-box.profit .kpi-title { color: #d1fae5; }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin-top: 6px;
+      color: var(--text-main);
+    }
+
+    .kpi-box.danger .kpi-value { color: #b91c1c; }
+    .kpi-box.profit .kpi-value { color: #ffffff; }
+
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-light);
+      margin-top: 4px;
+    }
+
+    .kpi-box.profit .kpi-sub { color: #a7f3d0; }
+
+    /* Caja resumen insumos */
+    .materials-banner {
+      background: #fffbeb;
+      border: 1px solid var(--vela-border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .materials-banner.esencia {
+      background: #eef2ff;
+      border-color: var(--esencia-border);
+    }
+
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .material-pill {
+      background: #ffffff;
+      border: 1px solid var(--vela-border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .material-pill.esencia {
+      border-color: var(--esencia-border);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 90;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 400px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-card h3 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .modal-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR Y NAVEGACIÓN POR PESTAÑAS -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div id="brand-badge" class="brand-badge">🕯️</div>
+        <div>
+          <h1>Calculadora de Costos y Ganancias</h1>
+          <p>Producción artesanal en Colones Costarricenses (₡)</p>
         </div>
-    </header>
+      </div>
 
-    <!-- Notificación Toast Flotante -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none smooth-transition bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-sm font-medium">
-        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span id="toast-msg">Acción completada</span>
+      <nav class="tabs-bar" aria-label="Selector de calculadora">
+        <button type="button" id="tab-velas" class="tab-btn active-vela" onclick="seleccionarPestana('velas')">
+          🕯️ Candelas / Velas
+        </button>
+        <button type="button" id="tab-esencias" class="tab-btn" onclick="seleccionarPestana('esencias')">
+          💧 Esencias y Perfumes
+        </button>
+      </nav>
+
+      <div class="top-actions">
+        <button type="button" class="btn btn-whatsapp" onclick="copiarResumenWhatsApp()">
+          📋 Copiar Resumen WhatsApp
+        </button>
+        <button type="button" class="btn btn-neutral" onclick="abrirModalRestaurar()">
+          🔄 Restaurar Valores por Defecto
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- PESTAÑA 1: CANDELAS / VELAS                                             -->
+  <!-- ======================================================================= -->
+  <main id="panel-velas" class="container">
+
+    <!-- SECCIÓN A y B: CATÁLOGO DE CERAS + INSUMOS GENERALES -->
+    <div class="grid-2">
+      <!-- SECCIÓN A: Catálogo de Ceras -->
+      <section class="card">
+        <div class="card-header vela-accent">
+          <div class="step-title">
+            <span class="step-num vela">A</span>
+            <div>
+              <h2>Catálogo de Ceras (Precio por Peso)</h2>
+              <p>Edita peso comprado (g) y costo (₡) para calcular ₡/gramo</p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-vela" onclick="agregarCera()">
+            + Agregar Tipo de Cera
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tipo de Cera</th>
+                  <th style="text-align:right;">Peso (g)</th>
+                  <th style="text-align:right;">Costo (₡)</th>
+                  <th style="text-align:right;">Costo / g</th>
+                  <th style="width:36px;"></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-ceras"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN B: Insumos Generales (Mecha y Fragancia) -->
+      <section class="card">
+        <div class="card-header vela-accent">
+          <div class="step-title">
+            <span class="step-num vela">B</span>
+            <div>
+              <h2>Insumos Generales (Mecha y Fragancia)</h2>
+              <p>Calcula automáticamente el costo por centímetro y por ml</p>
+            </div>
+          </div>
+        </div>
+        <div class="card-body" style="display:flex; flex-direction:column; gap:18px;">
+          <!-- Rollo de Mecha / Pabilo -->
+          <div>
+            <p style="font-size:0.85rem; font-weight:800; margin-bottom:8px; color:var(--text-main);">
+              🧵 Rollo de Mecha / Pabilo
+            </p>
+            <div class="grid-3">
+              <div class="field-box">
+                <label class="field-label" for="inp-mecha-metros">Largo comprado (m)</label>
+                <div class="input-row">
+                  <input type="number" id="inp-mecha-metros" min="0.1" step="any" oninput="actualizarInsumoVela('mechaMetros', this.value)" />
+                  <span class="input-suffix">m</span>
+                </div>
+                <div id="lbl-mecha-cm-total" class="field-hint">= 6,000 cm</div>
+              </div>
+
+              <div class="field-box">
+                <label class="field-label" for="inp-mecha-costo">Costo del rollo (₡)</label>
+                <div class="input-row">
+                  <span class="input-prefix">₡</span>
+                  <input type="number" id="inp-mecha-costo" min="0" step="any" oninput="actualizarInsumoVela('mechaCosto', this.value)" />
+                </div>
+                <div class="field-hint">Precio total rollo</div>
+              </div>
+
+              <div class="field-box highlight-vela">
+                <span class="field-label">Costo Mecha Calculado</span>
+                <div id="lbl-mecha-costo-cm" style="font-size:1.1rem; font-weight:800; color:var(--vela-text);">₡0.32 / cm</div>
+                <div id="lbl-mecha-costo-m" class="field-hint vela">₡31.67 / metro</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fragancia / Esencia para Velas -->
+          <div>
+            <p style="font-size:0.85rem; font-weight:800; margin-bottom:8px; color:var(--text-main);">
+              🌸 Fragancia / Esencia para Velas (Opcional)
+            </p>
+            <div class="grid-3">
+              <div class="field-box">
+                <label class="field-label" for="inp-vfrag-ml">Cantidad comprada (ml)</label>
+                <div class="input-row">
+                  <input type="number" id="inp-vfrag-ml" min="0.1" step="any" oninput="actualizarInsumoVela('fraganciaMl', this.value)" />
+                  <span class="input-suffix">ml</span>
+                </div>
+                <div class="field-hint">Frasco base</div>
+              </div>
+
+              <div class="field-box">
+                <label class="field-label" for="inp-vfrag-costo">Costo total (₡)</label>
+                <div class="input-row">
+                  <span class="input-prefix">₡</span>
+                  <input type="number" id="inp-vfrag-costo" min="0" step="any" oninput="actualizarInsumoVela('fraganciaCosto', this.value)" />
+                </div>
+                <div class="field-hint">Precio compra</div>
+              </div>
+
+              <div class="field-box highlight-vela">
+                <span class="field-label">Costo por ml</span>
+                <div id="lbl-vfrag-costo-ml" style="font-size:1.1rem; font-weight:800; color:var(--vela-text);">₡28.33 / ml</div>
+                <div class="field-hint vela">Aplicado según ml</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
-    <!-- Modal Confirmación Restaurar (sin usar confirm()) -->
-    <div id="modal-restaurar" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
-            <h3 class="text-lg font-bold text-slate-900 mb-2">¿Restaurar valores iniciales?</h3>
-            <p id="modal-restaurar-desc" class="text-sm text-slate-600 mb-5">Se volverán a cargar los datos base de la pestaña actual.</p>
-            <div class="flex justify-end gap-2.5">
-                <button onclick="cerrarModalRestaurar()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">Cancelar</button>
-                <button onclick="restaurarValoresPorDefecto()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium cursor-pointer">Sí, restaurar</button>
-            </div>
+    <!-- SECCIÓN C: MODELOS / PRESENTACIONES DE CANDELAS -->
+    <section class="card">
+      <div class="card-header vela-accent">
+        <div class="step-title">
+          <span class="step-num vela">C</span>
+          <div>
+            <h2>Modelos / Presentaciones de Candelas</h2>
+            <p>Configura cera, mecha, fragancia, recipiente, tarjeta, bolsa, decoración y precio de venta</p>
+          </div>
         </div>
+        <button type="button" class="btn btn-vela" onclick="agregarModeloVela()">
+          + Agregar Modelo de Vela
+        </button>
+      </div>
+      <div class="card-body">
+        <div id="grid-modelos-velas" class="grid-2"></div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN D: SIMULADOR DE VENTAS Y REQUERIMIENTO DE MATERIALES (VELAS) -->
+    <section class="card">
+      <div class="card-header success-accent">
+        <div class="step-title">
+          <span class="step-num success">D</span>
+          <div>
+            <h2>Simulador de Ventas y Requerimiento de Materiales (Velas)</h2>
+            <p>Ingresa las unidades vendidas por modelo para calcular ganancias y materiales necesarios</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-neutral" onclick="limpiarVentasVelas()">
+          Limpiar ventas (0)
+        </button>
+      </div>
+      <div class="card-body">
+        <div class="table-wrap" style="margin-bottom:18px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Modelo de Vela</th>
+                <th style="text-align:center;">Unidades Vendidas</th>
+                <th style="text-align:right;">Costo Total</th>
+                <th style="text-align:right;">Ingresos Totales</th>
+                <th style="text-align:right;">Ganancia Neta</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-ventas-velas"></tbody>
+          </table>
+        </div>
+
+        <!-- Desglose automático de materiales -->
+        <div class="materials-banner">
+          <div>
+            <span class="field-label" style="color:var(--vela-text);">📦 Materiales necesarios para este pedido:</span>
+            <div id="velas-materiales-ceras" class="pill-list"></div>
+          </div>
+          <div style="display:flex; gap:20px; flex-wrap:wrap;">
+            <div>
+              <span class="field-label">Mecha Total</span>
+              <strong id="velas-material-mecha" style="font-size:1rem;">0 cm (0.00 m)</strong>
+            </div>
+            <div>
+              <span class="field-label">Fragancia Total</span>
+              <strong id="velas-material-frag" style="font-size:1rem;">0 ml</strong>
+            </div>
+            <div>
+              <span class="field-label">Total Velas</span>
+              <strong id="velas-material-uds" style="font-size:1rem; color:var(--vela-text);">0 uds</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjetas KPIs -->
+        <div class="grid-4">
+          <div class="kpi-box">
+            <div class="kpi-title">Ingresos Totales</div>
+            <div id="vkpi-ingresos" class="kpi-value">₡0.00</div>
+            <div class="kpi-sub">Total recaudado por ventas</div>
+          </div>
+          <div class="kpi-box danger">
+            <div class="kpi-title">Costos Totales</div>
+            <div id="vkpi-costos" class="kpi-value">₡0.00</div>
+            <div class="kpi-sub">Inversión total en insumos</div>
+          </div>
+          <div class="kpi-box profit">
+            <div class="kpi-title">Ganancia Neta Total</div>
+            <div id="vkpi-ganancia" class="kpi-value">₡0.00</div>
+            <div class="kpi-sub">Utilidad libre después de costos</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">Margen Global</div>
+            <div id="vkpi-margen" class="kpi-value" style="color:var(--vela-text);">0.0%</div>
+            <div id="vkpi-roi" class="kpi-sub">Retorno (ROI): 0%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- PESTAÑA 2: ESENCIAS Y PERFUMES                                          -->
+  <!-- ======================================================================= -->
+  <main id="panel-esencias" class="container hidden">
+
+    <!-- SECCIÓN A: MATERIA PRIMA BASE (ESENCIA) -->
+    <section class="card">
+      <div class="card-header esencia-accent">
+        <div class="step-title">
+          <span class="step-num esencia">A</span>
+          <div>
+            <h2>Materia Prima Base (Esencia)</h2>
+            <p>Edita los mililitros comprados y el costo total del frasco base</p>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div class="field-box">
+            <label class="field-label" for="inp-ebase-ml">Cantidad comprada (ml)</label>
+            <div class="input-row">
+              <input type="number" id="inp-ebase-ml" min="0.1" step="any" oninput="actualizarBaseEsencia('baseMl', this.value)" />
+              <span class="input-suffix">ml</span>
+            </div>
+            <div class="field-hint">Frasco proveedor</div>
+          </div>
+
+          <div class="field-box">
+            <label class="field-label" for="inp-ebase-costo">Costo total de la esencia (₡)</label>
+            <div class="input-row">
+              <span class="input-prefix">₡</span>
+              <input type="number" id="inp-ebase-costo" min="0" step="any" oninput="actualizarBaseEsencia('baseCosto', this.value)" />
+            </div>
+            <div class="field-hint">Inversión por frasco</div>
+          </div>
+
+          <div class="field-box highlight-esencia">
+            <span class="field-label">Costo por Mililitro (₡/ml)</span>
+            <div id="lbl-ebase-costo-ml" style="font-size:1.35rem; font-weight:800; color:var(--esencia-text);">₡28.33 / ml</div>
+            <div class="field-hint esencia">Cálculo automático en tiempo real</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN B: PRESENTACIONES / ENVASES -->
+    <section class="card">
+      <div class="card-header esencia-accent">
+        <div class="step-title">
+          <span class="step-num esencia">B</span>
+          <div>
+            <h2>Presentaciones / Envases</h2>
+            <p>Configura cantidad de esencia, costo del envase, extras y precio de venta</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-esencia" onclick="agregarPresentacionEsencia()">
+          + Agregar Presentación
+        </button>
+      </div>
+      <div class="card-body">
+        <div id="grid-presentaciones-esencias" class="grid-2"></div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN C: SIMULADOR DE VENTAS Y CONSUMO DE ESENCIA -->
+    <section class="card">
+      <div class="card-header success-accent">
+        <div class="step-title">
+          <span class="step-num success">C</span>
+          <div>
+            <h2>Simulador de Ventas y Consumo de Esencia</h2>
+            <p>Ingresa las unidades vendidas por presentación para ver ganancias y consumo del frasco</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-neutral" onclick="limpiarVentasEsencias()">
+          Limpiar ventas (0)
+        </button>
+      </div>
+      <div class="card-body">
+        <div class="table-wrap" style="margin-bottom:18px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Presentación</th>
+                <th style="text-align:center;">Unidades Vendidas</th>
+                <th style="text-align:right;">Esencia Usada</th>
+                <th style="text-align:right;">Costo Total</th>
+                <th style="text-align:right;">Ingresos Totales</th>
+                <th style="text-align:right;">Ganancia Neta</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-ventas-esencias"></tbody>
+          </table>
+        </div>
+
+        <div class="materials-banner esencia">
+          <div>
+            <span class="field-label" style="color:var(--esencia-text);">💧 Consumo total de Esencia Base:</span>
+            <div class="pill-list">
+              <span class="material-pill esencia">Total consumido: <strong id="esencia-total-ml">0 ml</strong></span>
+              <span class="material-pill esencia">Equivalente a: <strong id="esencia-total-frascos">0.00 frascos</strong> de <span id="esencia-frasco-ref">120</span> ml</span>
+            </div>
+          </div>
+          <div>
+            <span class="field-label">Total Unidades</span>
+            <strong id="esencia-total-uds" style="font-size:1rem; color:var(--esencia-text);">0 uds</strong>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi-box">
+            <div class="kpi-title">Ingresos Totales</div>
+            <div id="ekpi-ingresos" class="kpi-value">₡0.00</div>
+            <div class="kpi-sub">Total recaudado por ventas</div>
+          </div>
+          <div class="kpi-box danger">
+            <div class="kpi-title">Costos Totales</div>
+            <div id="ekpi-costos" class="kpi-value">₡0.00</div>
+            <div class="kpi-sub">Esencia + envases + extras</div>
+          </div>
+          <div class="kpi-box profit">
+            <div class="kpi-title">Ganancia Neta Total</div>
+            <div id="ekpi-ganancia" class="kpi-value">₡0.00</div>
+            <div class="kpi-sub">Utilidad libre después de costos</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">Margen Global</div>
+            <div id="ekpi-margen" class="kpi-value" style="color:var(--esencia-text);">0.0%</div>
+            <div id="ekpi-roi" class="kpi-sub">Retorno (ROI): 0%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL CONFIRMACIÓN RESTAURAR -->
+  <div id="modal-restaurar" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>¿Restaurar valores por defecto?</h3>
+      <p>Se restablecerán los datos iniciales de Candelas / Velas y de Esencias y Perfumes.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-neutral" onclick="cerrarModalRestaurar()">Cancelar</button>
+        <button type="button" class="btn btn-vela" onclick="confirmarRestaurar()">Sí, restaurar todo</button>
+      </div>
     </div>
+  </div>
 
-    <!-- ===================================================================== -->
-    <!-- PESTAÑA 2 (ACTIVA POR DEFECTO): VELAS / CANDELAS                      -->
-    <!-- ===================================================================== -->
-    <main id="vista-velas" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-8">
+  <!-- TOAST NOTIFICACIÓN -->
+  <div id="toast" class="toast">Mensaje</div>
 
-        <!-- SECCIÓN 1 VELAS: CATÁLOGO DE CERAS E INSUMOS BASE -->
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            <!-- Catálogo / Inventario de Ceras (7 columnas en desktop) -->
-            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden flex flex-col justify-between">
-                <div>
-                    <div class="bg-gradient-to-r from-amber-50 via-orange-50 to-white px-5 py-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-7 h-7 rounded-lg bg-amber-600 text-white font-bold text-sm flex items-center justify-center">1</span>
-                            <div>
-                                <h2 class="text-base sm:text-lg font-bold text-slate-800">Catálogo de Ceras (Precio por Peso)</h2>
-                                <p class="text-xs text-slate-500">Edita el peso comprado (g) y su precio (₡) para calcular el costo por gramo</p>
-                            </div>
-                        </div>
-                        <button onclick="agregarTipoCera()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs smooth-transition cursor-pointer">
-                            <span>+</span> Agregar Cera
-                        </button>
-                    </div>
+  <script>
+    // =========================================================================
+    // CLAVES DE ALMACENAMIENTO Y DATOS POR DEFECTO
+    // =========================================================================
+    const STORAGE_KEY = 'calc_costos_esencias_velas_v2';
 
-                    <div class="p-4 sm:p-5 overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                    <th class="pb-2.5 pr-2">Tipo de Cera</th>
-                                    <th class="pb-2.5 px-2 text-right">Peso Compra (g)</th>
-                                    <th class="pb-2.5 px-2 text-right">Costo Compra (₡)</th>
-                                    <th class="pb-2.5 pl-2 text-right text-amber-700">Costo / g</th>
-                                    <th class="pb-2.5 w-8"></th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabla-ceras-body" class="divide-y divide-slate-100 text-sm">
-                                <!-- Filas dinámicas de ceras -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+    const DEFAULT_DATA = {
+      pestanaActiva: 'velas',
+      velas: {
+        ceras: [
+          { id: 'cera-soya', nombre: 'Cera de Soya', pesoGramos: 1000, costoCompra: 4500 },
+          { id: 'cera-parafina', nombre: 'Parafina', pesoGramos: 1000, costoCompra: 2800 },
+          { id: 'cera-gel', nombre: 'Parafina Gel', pesoGramos: 1000, costoCompra: 5200 },
+          { id: 'cera-abeja', nombre: 'Cera de Abeja', pesoGramos: 1000, costoCompra: 8500 },
+          { id: 'cera-coco', nombre: 'Cera de Coco', pesoGramos: 1000, costoCompra: 6000 }
+        ],
+        mechaMetros: 60,
+        mechaCosto: 1900,
+        fraganciaMl: 120,
+        fraganciaCosto: 3400,
+        modelos: [
+          {
+            id: 'vela-1',
+            nombre: 'Vela Vaso Vidrio Soya 150g',
+            ceraId: 'cera-soya',
+            pesoCeraG: 150,
+            largoMechaCm: 12,
+            fraganciaMl: 12,
+            tipoRecipiente: 'Vidrio',
+            costoRecipiente: 850,
+            costoTarjeta: 100,
+            costoBolsa: 150,
+            costoDecoracion: 100,
+            precioVenta: 4500,
+            unidadesVendidas: 4
+          },
+          {
+            id: 'vela-2',
+            nombre: 'Vela Lata Aromática 100g',
+            ceraId: 'cera-coco',
+            pesoCeraG: 100,
+            largoMechaCm: 10,
+            fraganciaMl: 8,
+            tipoRecipiente: 'Lata',
+            costoRecipiente: 550,
+            costoTarjeta: 100,
+            costoBolsa: 120,
+            costoDecoracion: 80,
+            precioVenta: 3500,
+            unidadesVendidas: 5
+          }
+        ]
+      },
+      esencias: {
+        baseMl: 120,
+        baseCosto: 3400,
+        presentaciones: [
+          {
+            id: 'pres-30',
+            nombre: 'Envase 30 ml',
+            esenciaMl: 30,
+            costoEnvase: 271.65,
+            costoExtra: 0,
+            precioVenta: 2500,
+            unidadesVendidas: 4
+          },
+          {
+            id: 'pres-25',
+            nombre: 'Envase 25 ml',
+            esenciaMl: 25,
+            costoEnvase: 271.65,
+            costoExtra: 0,
+            precioVenta: 2000,
+            unidadesVendidas: 4
+          }
+        ]
+      }
+    };
 
-                <div class="px-5 py-3 bg-amber-50/50 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
-                    <span>💡 Tip: 1 kg equivale a 1,000 gramos.</span>
-                    <span class="font-medium text-amber-800">Cálculo automático ₡/g</span>
-                </div>
+    let appData = cargarDatosSeguros();
+
+    // =========================================================================
+    // UTILIDADES Y PERSISTENCIA SEGURA
+    // =========================================================================
+    function clonar(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function cargarDatosSeguros() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return clonar(DEFAULT_DATA);
+        const parsed = JSON.parse(raw);
+
+        // Validación estricta de estructura para evitar pantallas vacías
+        if (
+          !parsed ||
+          typeof parsed !== 'object' ||
+          !parsed.velas ||
+          !Array.isArray(parsed.velas.ceras) ||
+          parsed.velas.ceras.length === 0 ||
+          !Array.isArray(parsed.velas.modelos) ||
+          parsed.velas.modelos.length === 0 ||
+          !parsed.esencias ||
+          !Array.isArray(parsed.esencias.presentaciones) ||
+          parsed.esencias.presentaciones.length === 0
+        ) {
+          return clonar(DEFAULT_DATA);
+        }
+        return parsed;
+      } catch (err) {
+        console.warn('Error cargando localStorage, usando valores por defecto:', err);
+        return clonar(DEFAULT_DATA);
+      }
+    }
+
+    function guardarDatos() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (err) {
+        console.warn('No se pudo guardar en localStorage:', err);
+      }
+    }
+
+    function numVal(v) {
+      const n = parseFloat(v);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    }
+
+    function fmtCRC(valor) {
+      const n = Number.isFinite(valor) ? valor : 0;
+      return '₡' + n.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function mostrarToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN POR PESTAÑAS
+    // =========================================================================
+    function seleccionarPestana(tab) {
+      appData.pestanaActiva = tab === 'esencias' ? 'esencias' : 'velas';
+      guardarDatos();
+
+      const panelVelas = document.getElementById('panel-velas');
+      const panelEsencias = document.getElementById('panel-esencias');
+      const btnVelas = document.getElementById('tab-velas');
+      const btnEsencias = document.getElementById('tab-esencias');
+      const badge = document.getElementById('brand-badge');
+
+      if (appData.pestanaActiva === 'velas') {
+        panelVelas.classList.remove('hidden');
+        panelEsencias.classList.add('hidden');
+        btnVelas.className = 'tab-btn active-vela';
+        btnEsencias.className = 'tab-btn';
+        badge.textContent = '🕯️';
+        badge.classList.remove('esencia-mode');
+        recalcularVelas();
+      } else {
+        panelEsencias.classList.remove('hidden');
+        panelVelas.classList.add('hidden');
+        btnEsencias.className = 'tab-btn active-esencia';
+        btnVelas.className = 'tab-btn';
+        badge.textContent = '💧';
+        badge.classList.add('esencia-mode');
+        recalcularEsencias();
+      }
+    }
+
+    // =========================================================================
+    // PESTAÑA 1: LÓGICA DE CANDELAS / VELAS
+    // =========================================================================
+    function tasasBaseVelas() {
+      const v = appData.velas;
+      const totalCm = numVal(v.mechaMetros) * 100;
+      const costoPorCm = totalCm > 0 ? numVal(v.mechaCosto) / totalCm : 0;
+      const costoPorMetro = numVal(v.mechaMetros) > 0 ? numVal(v.mechaCosto) / numVal(v.mechaMetros) : 0;
+      const costoPorMlFrag = numVal(v.fraganciaMl) > 0 ? numVal(v.fraganciaCosto) / numVal(v.fraganciaMl) : 0;
+      return { totalCm, costoPorCm, costoPorMetro, costoPorMlFrag };
+    }
+
+    function obtenerCeraPorId(ceraId) {
+      const ceras = appData.velas.ceras;
+      return ceras.find(c => c.id === ceraId) || ceras[0];
+    }
+
+    function calcularCostosModeloVela(mod) {
+      const cera = obtenerCeraPorId(mod.ceraId);
+      const costoPorGramoCera = cera && numVal(cera.pesoGramos) > 0
+        ? numVal(cera.costoCompra) / numVal(cera.pesoGramos)
+        : 0;
+      const { costoPorCm, costoPorMlFrag } = tasasBaseVelas();
+
+      const costoCera = numVal(mod.pesoCeraG) * costoPorGramoCera;
+      const costoMecha = numVal(mod.largoMechaCm) * costoPorCm;
+      const costoFragancia = numVal(mod.fraganciaMl) * costoPorMlFrag;
+      const costoRecipiente = numVal(mod.costoRecipiente);
+      const costoTarjeta = numVal(mod.costoTarjeta);
+      const costoBolsa = numVal(mod.costoBolsa);
+      const costoDecoracion = numVal(mod.costoDecoracion);
+
+      const costoTotalUnidad =
+        costoCera +
+        costoMecha +
+        costoFragancia +
+        costoRecipiente +
+        costoTarjeta +
+        costoBolsa +
+        costoDecoracion;
+
+      return {
+        ceraNombre: cera ? cera.nombre : 'Cera',
+        costoPorGramoCera,
+        costoCera,
+        costoMecha,
+        costoFragancia,
+        costoTotalUnidad
+      };
+    }
+
+    function renderizarTablaCeras() {
+      const tbody = document.getElementById('tbody-ceras');
+      tbody.innerHTML = '';
+
+      appData.velas.ceras.forEach(cera => {
+        const costoG = numVal(cera.pesoGramos) > 0 ? numVal(cera.costoCompra) / numVal(cera.pesoGramos) : 0;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div class="table-input">
+              <input type="text" value="${esc(cera.nombre)}" aria-label="Nombre de cera"
+                oninput="editarCera('${cera.id}', 'nombre', this.value)" />
+            </div>
+          </td>
+          <td style="text-align:right;">
+            <div class="table-input">
+              <input type="number" value="${numVal(cera.pesoGramos)}" min="1" step="any" aria-label="Peso comprado en gramos"
+                oninput="editarCera('${cera.id}', 'pesoGramos', this.value)" />
+              <span class="input-suffix">g</span>
+            </div>
+          </td>
+          <td style="text-align:right;">
+            <div class="table-input">
+              <span class="input-prefix">₡</span>
+              <input type="number" value="${numVal(cera.costoCompra)}" min="0" step="any" aria-label="Costo paquete"
+                oninput="editarCera('${cera.id}', 'costoCompra', this.value)" />
+            </div>
+          </td>
+          <td style="text-align:right;">
+            <span id="lbl-cera-rate-${cera.id}" class="badge-rate vela">${fmtCRC(costoG)}/g</span>
+          </td>
+          <td style="text-align:right;">
+            ${appData.velas.ceras.length > 1
+              ? `<button type="button" class="btn-danger-icon" title="Eliminar cera" onclick="eliminarCera('${cera.id}')">✕</button>`
+              : ''}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function editarCera(id, campo, valor) {
+      const cera = appData.velas.ceras.find(c => c.id === id);
+      if (!cera) return;
+      if (campo === 'nombre') {
+        cera.nombre = valor;
+        // Actualizar nombre en los selects de modelos sin perder foco
+        appData.velas.modelos.forEach(m => {
+          const sel = document.getElementById(`sel-vcera-${m.id}`);
+          if (sel) {
+            const opt = sel.querySelector(`option[value="${id}"]`);
+            if (opt) opt.textContent = valor;
+          }
+        });
+      } else {
+        cera[campo] = numVal(valor);
+      }
+      guardarDatos();
+      recalcularVelas();
+    }
+
+    function agregarCera() {
+      const nuevaId = 'cera-' + Date.now();
+      appData.velas.ceras.push({
+        id: nuevaId,
+        nombre: 'Nueva Cera / Mezcla',
+        pesoGramos: 1000,
+        costoCompra: 4500
+      });
+      guardarDatos();
+      renderizarTablaCeras();
+      renderizarModelosVelas();
+      recalcularVelas();
+      mostrarToast('Nuevo tipo de cera agregado');
+    }
+
+    function eliminarCera(id) {
+      if (appData.velas.ceras.length <= 1) {
+        mostrarToast('Debe haber al menos un tipo de cera');
+        return;
+      }
+      appData.velas.ceras = appData.velas.ceras.filter(c => c.id !== id);
+      const defectoId = appData.velas.ceras[0].id;
+      appData.velas.modelos.forEach(m => {
+        if (m.ceraId === id) m.ceraId = defectoId;
+      });
+      guardarDatos();
+      renderizarTablaCeras();
+      renderizarModelosVelas();
+      recalcularVelas();
+      mostrarToast('Tipo de cera eliminado');
+    }
+
+    function actualizarInsumoVela(campo, valor) {
+      appData.velas[campo] = numVal(valor);
+      guardarDatos();
+      recalcularVelas();
+    }
+
+    function renderizarModelosVelas() {
+      const grid = document.getElementById('grid-modelos-velas');
+      grid.innerHTML = '';
+
+      appData.velas.modelos.forEach((mod, idx) => {
+        const opcionesCeras = appData.velas.ceras
+          .map(c => `<option value="${c.id}" ${c.id === mod.ceraId ? 'selected' : ''}>${esc(c.nombre)}</option>`)
+          .join('');
+
+        const tiposRecipiente = ['Vidrio', 'Lata', 'Cerámica', 'Molde'];
+        const opcionesRecipiente = tiposRecipiente
+          .map(t => `<option value="${t}" ${t === mod.tipoRecipiente ? 'selected' : ''}>${t}</option>`)
+          .join('');
+
+        const card = document.createElement('article');
+        card.className = 'model-card';
+        card.innerHTML = `
+          <div>
+            <div class="model-card-head">
+              <div class="model-title-wrap">
+                <span class="model-index vela">${idx + 1}</span>
+                <input type="text" class="model-name-input" value="${esc(mod.nombre)}"
+                  aria-label="Nombre del modelo de vela"
+                  oninput="editarModeloVela('${mod.id}', 'nombre', this.value)" />
+              </div>
+              ${appData.velas.modelos.length > 1
+                ? `<button type="button" class="btn-danger-icon" title="Eliminar modelo" onclick="eliminarModeloVela('${mod.id}')">🗑️</button>`
+                : ''}
             </div>
 
-            <!-- Insumos Base: Mecha (Pabilo) y Fragancia (5 columnas en desktop) -->
-            <div class="lg:col-span-5 space-y-6">
-                <!-- Tarjeta Mecha / Pabilo -->
-                <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
-                    <div class="bg-gradient-to-r from-orange-50 via-amber-50/50 to-white px-5 py-3.5 border-b border-slate-200/70 flex items-center justify-between">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-7 h-7 rounded-lg bg-orange-600 text-white font-bold text-sm flex items-center justify-center">2</span>
-                            <div>
-                                <h2 class="text-base font-bold text-slate-800">Insumo Mecha (Pabilo)</h2>
-                                <p class="text-xs text-slate-500">Costo por rollo y cálculo por centímetro</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="p-5 space-y-4">
-                        <div class="grid grid-cols-2 gap-3.5">
-                            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white smooth-transition">
-                                <label for="vela-mecha-metros" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                    Largo Rollo (metros)
-                                </label>
-                                <div class="relative flex items-center">
-                                    <input type="number" id="vela-mecha-metros" min="0.1" step="any"
-                                        class="w-full text-lg font-bold text-slate-900 bg-transparent focus:outline-none pr-8"
-                                        oninput="actualizarInsumoVela('mechaMetros', this.value)">
-                                    <span class="absolute right-0 text-xs font-semibold text-slate-400">mts</span>
-                                </div>
-                                <p id="vela-mecha-cm-info" class="text-[11px] text-slate-400 mt-1">= 6,000 cm</p>
-                            </div>
-
-                            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white smooth-transition">
-                                <label for="vela-mecha-costo" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                    Costo Rollo (₡)
-                                </label>
-                                <div class="relative flex items-center">
-                                    <span class="text-lg font-bold text-slate-400 mr-1">₡</span>
-                                    <input type="number" id="vela-mecha-costo" min="0" step="any"
-                                        class="w-full text-lg font-bold text-slate-900 bg-transparent focus:outline-none"
-                                        oninput="actualizarInsumoVela('mechaCosto', this.value)">
-                                </div>
-                                <p class="text-[11px] text-slate-400 mt-1">Rollo completo</p>
-                            </div>
-                        </div>
-
-                        <div class="bg-gradient-to-r from-amber-600 to-orange-600 p-3.5 rounded-xl text-white flex items-center justify-between shadow-xs">
-                            <div>
-                                <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-100 block">Costo por Centímetro (cm)</span>
-                                <span class="text-xs text-amber-100/80">Se aplica según el largo de cada vela</span>
-                            </div>
-                            <div class="text-right">
-                                <span id="vela-mecha-costo-cm-display" class="text-xl font-extrabold">₡0.32</span>
-                                <span class="text-xs text-amber-100">/ cm</span>
-                            </div>
-                        </div>
-                    </div>
+            <div class="model-card-body">
+              <!-- Fila 1: Tipo de Cera, Peso Cera, Largo Mecha -->
+              <div class="subgrid-3">
+                <div class="field-box highlight-vela">
+                  <label class="field-label" for="sel-vcera-${mod.id}">Tipo de Cera</label>
+                  <select id="sel-vcera-${mod.id}" onchange="editarModeloVela('${mod.id}', 'ceraId', this.value)">
+                    ${opcionesCeras}
+                  </select>
+                  <div id="lbl-vmod-cerarate-${mod.id}" class="field-hint vela">₡0.00 / g</div>
                 </div>
 
-                <!-- Tarjeta Fragancia / Esencia para Velas -->
-                <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
-                    <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200/70 flex items-center justify-between">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-7 h-7 rounded-lg bg-slate-700 text-white font-bold text-sm flex items-center justify-center">3</span>
-                            <div>
-                                <h2 class="text-base font-bold text-slate-800">Fragancia / Esencia Base (Opcional)</h2>
-                                <p class="text-xs text-slate-500">Para velas aromáticas (costo por gramo/ml)</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="p-5 grid grid-cols-3 gap-3 items-center">
-                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white">
-                            <label for="vela-frag-gramos" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                Frasco (g / ml)
-                            </label>
-                            <input type="number" id="vela-frag-gramos" min="0.1" step="any"
-                                class="w-full text-base font-bold text-slate-900 bg-transparent focus:outline-none"
-                                oninput="actualizarInsumoVela('fraganciaGramos', this.value)">
-                        </div>
-                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white">
-                            <label for="vela-frag-costo" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                Costo (₡)
-                            </label>
-                            <div class="flex items-center">
-                                <span class="text-sm font-bold text-slate-400 mr-1">₡</span>
-                                <input type="number" id="vela-frag-costo" min="0" step="any"
-                                    class="w-full text-base font-bold text-slate-900 bg-transparent focus:outline-none"
-                                    oninput="actualizarInsumoVela('fraganciaCosto', this.value)">
-                            </div>
-                        </div>
-                        <div class="bg-amber-50 border border-amber-200/80 p-3 rounded-xl text-center">
-                            <span class="text-[10px] font-bold uppercase text-amber-800 block">Costo / g</span>
-                            <span id="vela-frag-costo-g-display" class="text-base font-extrabold text-amber-700">₡28.33</span>
-                        </div>
-                    </div>
+                <div class="field-box">
+                  <label class="field-label" for="inp-vpeso-${mod.id}">Peso Cera (g)</label>
+                  <div class="input-row">
+                    <input type="number" id="inp-vpeso-${mod.id}" value="${numVal(mod.pesoCeraG)}" min="0" step="any"
+                      oninput="editarModeloVela('${mod.id}', 'pesoCeraG', this.value)" />
+                    <span class="input-suffix">g</span>
+                  </div>
+                  <div id="lbl-vmod-ceracost-${mod.id}" class="field-hint vela">₡0.00</div>
                 </div>
+
+                <div class="field-box">
+                  <label class="field-label" for="inp-vmecha-${mod.id}">Mecha (cm)</label>
+                  <div class="input-row">
+                    <input type="number" id="inp-vmecha-${mod.id}" value="${numVal(mod.largoMechaCm)}" min="0" step="any"
+                      oninput="editarModeloVela('${mod.id}', 'largoMechaCm', this.value)" />
+                    <span class="input-suffix">cm</span>
+                  </div>
+                  <div id="lbl-vmod-mechacost-${mod.id}" class="field-hint vela">₡0.00</div>
+                </div>
+              </div>
+
+              <!-- Fila 2: Fragancia, Tipo Recipiente, Costo Recipiente -->
+              <div class="subgrid-3">
+                <div class="field-box">
+                  <label class="field-label" for="inp-vfrag-${mod.id}">Fragancia (ml)</label>
+                  <div class="input-row">
+                    <input type="number" id="inp-vfrag-${mod.id}" value="${numVal(mod.fraganciaMl)}" min="0" step="any"
+                      oninput="editarModeloVela('${mod.id}', 'fraganciaMl', this.value)" />
+                    <span class="input-suffix">ml</span>
+                  </div>
+                  <div id="lbl-vmod-fragcost-${mod.id}" class="field-hint vela">₡0.00</div>
+                </div>
+
+                <div class="field-box">
+                  <label class="field-label" for="sel-vrecip-${mod.id}">Tipo Recipiente</label>
+                  <select id="sel-vrecip-${mod.id}" onchange="editarModeloVela('${mod.id}', 'tipoRecipiente', this.value)">
+                    ${opcionesRecipiente}
+                  </select>
+                  <div class="field-hint">Envase / Molde</div>
+                </div>
+
+                <div class="field-box">
+                  <label class="field-label" for="inp-vrecipcost-${mod.id}">Costo Recipiente</label>
+                  <div class="input-row">
+                    <span class="input-prefix">₡</span>
+                    <input type="number" id="inp-vrecipcost-${mod.id}" value="${numVal(mod.costoRecipiente)}" min="0" step="any"
+                      oninput="editarModeloVela('${mod.id}', 'costoRecipiente', this.value)" />
+                  </div>
+                  <div class="field-hint">Por unidad</div>
+                </div>
+              </div>
+
+              <!-- Fila 3: Tarjeta, Bolsa, Decoración Adicional -->
+              <div class="subgrid-3">
+                <div class="field-box">
+                  <label class="field-label" for="inp-vtarjeta-${mod.id}">Tarjeta / Etiqueta</label>
+                  <div class="input-row">
+                    <span class="input-prefix">₡</span>
+                    <input type="number" id="inp-vtarjeta-${mod.id}" value="${numVal(mod.costoTarjeta)}" min="0" step="any"
+                      oninput="editarModeloVela('${mod.id}', 'costoTarjeta', this.value)" />
+                  </div>
+                  <div class="field-hint">Etiqueta</div>
+                </div>
+
+                <div class="field-box">
+                  <label class="field-label" for="inp-vbolsa-${mod.id}">Bolsa / Empaque</label>
+                  <div class="input-row">
+                    <span class="input-prefix">₡</span>
+                    <input type="number" id="inp-vbolsa-${mod.id}" value="${numVal(mod.costoBolsa)}" min="0" step="any"
+                      oninput="editarModeloVela('${mod.id}', 'costoBolsa', this.value)" />
+                  </div>
+                  <div class="field-hint">Empaque</div>
+                </div>
+
+                <div class="field-box">
+                  <label class="field-label" for="inp-vdeco-${mod.id}">Decoración Extra</label>
+                  <div class="input-row">
+                    <span class="input-prefix">₡</span>
+                    <input type="number" id="inp-vdeco-${mod.id}" value="${numVal(mod.costoDecoracion)}" min="0" step="any"
+                      oninput="editarModeloVela('${mod.id}', 'costoDecoracion', this.value)" />
+                  </div>
+                  <div class="field-hint">Flores, color, etc.</div>
+                </div>
+              </div>
+
+              <!-- Fila 4: Costo Total Producción vs Precio Venta -->
+              <div class="subgrid-2">
+                <div class="field-box" style="display:flex; flex-direction:column; justify-content:space-between;">
+                  <div>
+                    <span class="field-label">Costo Total Producción</span>
+                    <div id="lbl-vmod-totalcost-${mod.id}" style="font-size:1.25rem; font-weight:800; color:var(--text-main);">₡0.00</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:5px; margin-top:8px; flex-wrap:wrap;">
+                    <span style="font-size:0.72rem; color:var(--text-light); font-weight:600;">Sugerir:</span>
+                    <button type="button" class="btn-chip" onclick="aplicarMultiplicadorVela('${mod.id}', 2)">2x</button>
+                    <button type="button" class="btn-chip" onclick="aplicarMultiplicadorVela('${mod.id}', 2.5)">2.5x</button>
+                    <button type="button" class="btn-chip" onclick="aplicarMultiplicadorVela('${mod.id}', 3)">3x</button>
+                  </div>
+                </div>
+
+                <div class="field-box highlight-success">
+                  <label class="field-label" for="inp-vprecio-${mod.id}" style="color:var(--success);">Precio de Venta (₡)</label>
+                  <div class="input-row">
+                    <span class="input-prefix" style="color:var(--success); font-size:1.15rem;">₡</span>
+                    <input type="number" id="inp-vprecio-${mod.id}" value="${numVal(mod.precioVenta)}" min="0" step="any"
+                      style="font-size:1.25rem; color:#065f46;"
+                      oninput="editarModeloVela('${mod.id}', 'precioVenta', this.value)" />
+                  </div>
+                  <div class="field-hint success">Editable libremente</div>
+                </div>
+              </div>
             </div>
-        </section>
+          </div>
 
-        <!-- SECCIÓN 2 VELAS: MODELOS DE VELAS, INSUMOS Y PRECIO DE VENTA -->
-        <section class="space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-7 h-7 rounded-lg bg-amber-600 text-white font-bold text-sm flex items-center justify-center">4</span>
-                    <div>
-                        <h2 class="text-base sm:text-lg font-bold text-slate-800">Modelos de Velas / Candelas y Estructura de Costos</h2>
-                        <p class="text-xs text-slate-500">Configura cera, mecha, recipiente (vidrio/lata), tarjeta, bolsa, decoración y precio de venta</p>
-                    </div>
-                </div>
-                <button onclick="agregarModeloVela()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm smooth-transition cursor-pointer">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Agregar Modelo de Vela
-                </button>
+          <div class="model-card-foot">
+            <div>
+              <span class="foot-label">Ganancia Neta por Unidad</span>
+              <span id="lbl-vmod-profit-${mod.id}" class="foot-profit">₡0.00</span>
+            </div>
+            <div style="text-align:right;">
+              <span class="foot-label">Margen de Venta</span>
+              <span id="lbl-vmod-margin-${mod.id}" class="foot-badge">0.0%</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function editarModeloVela(id, campo, valor) {
+      const mod = appData.velas.modelos.find(m => m.id === id);
+      if (!mod) return;
+      if (campo === 'nombre' || campo === 'ceraId' || campo === 'tipoRecipiente') {
+        mod[campo] = valor;
+      } else {
+        mod[campo] = numVal(valor);
+      }
+      guardarDatos();
+      recalcularVelas();
+    }
+
+    function aplicarMultiplicadorVela(id, mult) {
+      const mod = appData.velas.modelos.find(m => m.id === id);
+      if (!mod) return;
+      const calc = calcularCostosModeloVela(mod);
+      const precioSugerido = Math.ceil((calc.costoTotalUnidad * mult) / 50) * 50;
+      mod.precioVenta = precioSugerido;
+      const inp = document.getElementById(`inp-vprecio-${id}`);
+      if (inp) inp.value = precioSugerido;
+      guardarDatos();
+      recalcularVelas();
+      mostrarToast(`Precio sugerido (${mult}x): ${fmtCRC(precioSugerido)}`);
+    }
+
+    function cambiarVentasVela(id, delta) {
+      const mod = appData.velas.modelos.find(m => m.id === id);
+      if (!mod) return;
+      mod.unidadesVendidas = Math.max(0, Math.round(numVal(mod.unidadesVendidas) + delta));
+      guardarDatos();
+      recalcularVelas();
+    }
+
+    function agregarModeloVela() {
+      const n = appData.velas.modelos.length + 1;
+      const ceraId = appData.velas.ceras[0].id;
+      appData.velas.modelos.push({
+        id: 'vela-' + Date.now(),
+        nombre: `Modelo Vela #${n}`,
+        ceraId: ceraId,
+        pesoCeraG: 120,
+        largoMechaCm: 12,
+        fraganciaMl: 10,
+        tipoRecipiente: 'Vidrio',
+        costoRecipiente: 800,
+        costoTarjeta: 100,
+        costoBolsa: 150,
+        costoDecoracion: 100,
+        precioVenta: 4000,
+        unidadesVendidas: 0
+      });
+      guardarDatos();
+      renderizarModelosVelas();
+      renderizarTablaVentasVelas();
+      recalcularVelas();
+      mostrarToast('Nuevo modelo de vela agregado');
+    }
+
+    function eliminarModeloVela(id) {
+      if (appData.velas.modelos.length <= 1) {
+        mostrarToast('Debe existir al menos un modelo de vela');
+        return;
+      }
+      appData.velas.modelos = appData.velas.modelos.filter(m => m.id !== id);
+      guardarDatos();
+      renderizarModelosVelas();
+      renderizarTablaVentasVelas();
+      recalcularVelas();
+      mostrarToast('Modelo de vela eliminado');
+    }
+
+    function limpiarVentasVelas() {
+      appData.velas.modelos.forEach(m => (m.unidadesVendidas = 0));
+      guardarDatos();
+      renderizarTablaVentasVelas();
+      recalcularVelas();
+      mostrarToast('Unidades vendidas reiniciadas a 0');
+    }
+
+    function renderizarTablaVentasVelas() {
+      const tbody = document.getElementById('tbody-ventas-velas');
+      tbody.innerHTML = '';
+
+      appData.velas.modelos.forEach(mod => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div id="vtbl-nom-${mod.id}" style="font-weight:800; color:var(--text-main);">${esc(mod.nombre)}</div>
+            <div id="vtbl-det-${mod.id}" style="font-size:0.76rem; color:var(--text-light);"></div>
+          </td>
+          <td style="text-align:center;">
+            <div class="qty-control">
+              <button type="button" class="qty-btn" onclick="cambiarVentasVela('${mod.id}', -1)">−</button>
+              <input type="number" id="vtbl-qty-${mod.id}" class="qty-input" value="${numVal(mod.unidadesVendidas)}" min="0" step="1"
+                oninput="editarModeloVela('${mod.id}', 'unidadesVendidas', this.value)" />
+              <button type="button" class="qty-btn" onclick="cambiarVentasVela('${mod.id}', 1)">+</button>
+            </div>
+          </td>
+          <td id="vtbl-cost-${mod.id}" style="text-align:right; font-weight:700; color:var(--danger);">₡0.00</td>
+          <td id="vtbl-rev-${mod.id}" style="text-align:right; font-weight:700;">₡0.00</td>
+          <td id="vtbl-prof-${mod.id}" style="text-align:right; font-weight:800; color:var(--success);">₡0.00</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function recalcularVelas() {
+      // Actualizar tasas en tabla de ceras
+      appData.velas.ceras.forEach(cera => {
+        const rate = numVal(cera.pesoGramos) > 0 ? numVal(cera.costoCompra) / numVal(cera.pesoGramos) : 0;
+        const el = document.getElementById(`lbl-cera-rate-${cera.id}`);
+        if (el) el.textContent = `${fmtCRC(rate)}/g`;
+      });
+
+      // Actualizar tasas de mecha y fragancia
+      const tasas = tasasBaseVelas();
+      const elCmTot = document.getElementById('lbl-mecha-cm-total');
+      const elMechaCm = document.getElementById('lbl-mecha-costo-cm');
+      const elMechaM = document.getElementById('lbl-mecha-costo-m');
+      const elFragMl = document.getElementById('lbl-vfrag-costo-ml');
+
+      if (elCmTot) elCmTot.textContent = `= ${tasas.totalCm.toLocaleString('en-US')} cm`;
+      if (elMechaCm) elMechaCm.textContent = `${fmtCRC(tasas.costoPorCm)} / cm`;
+      if (elMechaM) elMechaM.textContent = `${fmtCRC(tasas.costoPorMetro)} / metro`;
+      if (elFragMl) elFragMl.textContent = `${fmtCRC(tasas.costoPorMlFrag)} / ml`;
+
+      // Verificar sincronía de filas en tabla de ventas
+      const tbody = document.getElementById('tbody-ventas-velas');
+      if (tbody && tbody.children.length !== appData.velas.modelos.length) {
+        renderizarTablaVentasVelas();
+      }
+
+      let totalUds = 0;
+      let totalMechaCm = 0;
+      let totalFragMl = 0;
+      let totalIngresos = 0;
+      let totalCostos = 0;
+      const consumoCeras = {};
+
+      appData.velas.modelos.forEach(mod => {
+        const calc = calcularCostosModeloVela(mod);
+        const precio = numVal(mod.precioVenta);
+        const ganUnd = precio - calc.costoTotalUnidad;
+        const margen = precio > 0 ? (ganUnd / precio) * 100 : 0;
+
+        // Actualizar tarjeta de modelo
+        const elRate = document.getElementById(`lbl-vmod-cerarate-${mod.id}`);
+        const elCeraCost = document.getElementById(`lbl-vmod-ceracost-${mod.id}`);
+        const elMechaCost = document.getElementById(`lbl-vmod-mechacost-${mod.id}`);
+        const elFragCost = document.getElementById(`lbl-vmod-fragcost-${mod.id}`);
+        const elTotCost = document.getElementById(`lbl-vmod-totalcost-${mod.id}`);
+        const elProfit = document.getElementById(`lbl-vmod-profit-${mod.id}`);
+        const elMargin = document.getElementById(`lbl-vmod-margin-${mod.id}`);
+
+        if (elRate) elRate.textContent = `${fmtCRC(calc.costoPorGramoCera)} / g`;
+        if (elCeraCost) elCeraCost.textContent = fmtCRC(calc.costoCera);
+        if (elMechaCost) elMechaCost.textContent = fmtCRC(calc.costoMecha);
+        if (elFragCost) elFragCost.textContent = fmtCRC(calc.costoFragancia);
+        if (elTotCost) elTotCost.textContent = fmtCRC(calc.costoTotalUnidad);
+
+        if (elProfit && elMargin) {
+          elProfit.textContent = fmtCRC(ganUnd);
+          if (ganUnd >= 0) {
+            elProfit.className = 'foot-profit';
+            elMargin.className = 'foot-badge';
+            elMargin.textContent = `${margen.toFixed(1)}% margen`;
+          } else {
+            elProfit.className = 'foot-profit negative';
+            elMargin.className = 'foot-badge negative';
+            elMargin.textContent = `Pérdida (${margen.toFixed(1)}%)`;
+          }
+        }
+
+        // Acumular simulador de ventas
+        const uds = numVal(mod.unidadesVendidas);
+        const costoFila = uds * calc.costoTotalUnidad;
+        const ingresoFila = uds * precio;
+        const ganFila = ingresoFila - costoFila;
+
+        totalUds += uds;
+        totalMechaCm += uds * numVal(mod.largoMechaCm);
+        totalFragMl += uds * numVal(mod.fraganciaMl);
+        totalCostos += costoFila;
+        totalIngresos += ingresoFila;
+
+        const gramosCeraPedido = uds * numVal(mod.pesoCeraG);
+        if (gramosCeraPedido > 0) {
+          consumoCeras[calc.ceraNombre] = (consumoCeras[calc.ceraNombre] || 0) + gramosCeraPedido;
+        }
+
+        // Actualizar fila de ventas sin recrear el input
+        const elNom = document.getElementById(`vtbl-nom-${mod.id}`);
+        const elDet = document.getElementById(`vtbl-det-${mod.id}`);
+        const elQty = document.getElementById(`vtbl-qty-${mod.id}`);
+        const elCost = document.getElementById(`vtbl-cost-${mod.id}`);
+        const elRev = document.getElementById(`vtbl-rev-${mod.id}`);
+        const elProf = document.getElementById(`vtbl-prof-${mod.id}`);
+
+        if (elNom) elNom.textContent = mod.nombre;
+        if (elDet) {
+          elDet.textContent = `${calc.ceraNombre} (${numVal(mod.pesoCeraG)}g) · ${mod.tipoRecipiente} · Costo: ${fmtCRC(calc.costoTotalUnidad)} · Venta: ${fmtCRC(precio)}`;
+        }
+        if (elQty && document.activeElement !== elQty) {
+          elQty.value = uds;
+        }
+        if (elCost) elCost.textContent = fmtCRC(costoFila);
+        if (elRev) elRev.textContent = fmtCRC(ingresoFila);
+        if (elProf) {
+          elProf.textContent = fmtCRC(ganFila);
+          elProf.style.color = ganFila >= 0 ? 'var(--success)' : 'var(--danger)';
+        }
+      });
+
+      // Actualizar banner de materiales
+      const contCeras = document.getElementById('velas-materiales-ceras');
+      if (contCeras) {
+        const entradas = Object.entries(consumoCeras);
+        if (entradas.length === 0) {
+          contCeras.innerHTML = `<span class="material-pill">Sin unidades vendidas seleccionadas</span>`;
+        } else {
+          contCeras.innerHTML = entradas
+            .map(([nom, g]) => `<span class="material-pill">🕯️ <strong>${esc(nom)}:</strong> ${g.toLocaleString('en-US')} g (${(g / 1000).toFixed(2)} kg)</span>`)
+            .join('');
+        }
+      }
+
+      document.getElementById('velas-material-mecha').textContent =
+        `${totalMechaCm.toLocaleString('en-US')} cm (${(totalMechaCm / 100).toFixed(2)} m)`;
+      document.getElementById('velas-material-frag').textContent = `${totalFragMl.toLocaleString('en-US')} ml`;
+      document.getElementById('velas-material-uds').textContent = `${totalUds} uds`;
+
+      // Actualizar KPIs
+      const ganGlobal = totalIngresos - totalCostos;
+      const margenGlobal = totalIngresos > 0 ? (ganGlobal / totalIngresos) * 100 : 0;
+      const roiGlobal = totalCostos > 0 ? (ganGlobal / totalCostos) * 100 : 0;
+
+      document.getElementById('vkpi-ingresos').textContent = fmtCRC(totalIngresos);
+      document.getElementById('vkpi-costos').textContent = fmtCRC(totalCostos);
+      document.getElementById('vkpi-ganancia').textContent = fmtCRC(ganGlobal);
+      document.getElementById('vkpi-margen').textContent = `${margenGlobal.toFixed(1)}%`;
+      document.getElementById('vkpi-roi').textContent = `Retorno (ROI): ${roiGlobal.toFixed(0)}%`;
+    }
+
+    // =========================================================================
+    // PESTAÑA 2: LÓGICA DE ESENCIAS Y PERFUMES
+    // =========================================================================
+    function tasaBaseEsencia() {
+      const e = appData.esencias;
+      return numVal(e.baseMl) > 0 ? numVal(e.baseCosto) / numVal(e.baseMl) : 0;
+    }
+
+    function calcularCostosPresentacionEsencia(pres) {
+      const costoPorMl = tasaBaseEsencia();
+      const costoEsenciaUsada = numVal(pres.esenciaMl) * costoPorMl;
+      const costoEnvase = numVal(pres.costoEnvase);
+      const costoExtra = numVal(pres.costoExtra);
+      const costoTotalUnidad = costoEsenciaUsada + costoEnvase + costoExtra;
+      return { costoPorMl, costoEsenciaUsada, costoTotalUnidad };
+    }
+
+    function actualizarBaseEsencia(campo, valor) {
+      appData.esencias[campo] = numVal(valor);
+      guardarDatos();
+      recalcularEsencias();
+    }
+
+    function renderizarPresentacionesEsencias() {
+      const grid = document.getElementById('grid-presentaciones-esencias');
+      grid.innerHTML = '';
+
+      appData.esencias.presentaciones.forEach((pres, idx) => {
+        const card = document.createElement('article');
+        card.className = 'model-card';
+        card.innerHTML = `
+          <div>
+            <div class="model-card-head">
+              <div class="model-title-wrap">
+                <span class="model-index esencia">${idx + 1}</span>
+                <input type="text" class="model-name-input" value="${esc(pres.nombre)}"
+                  aria-label="Nombre de presentación"
+                  oninput="editarPresentacionEsencia('${pres.id}', 'nombre', this.value)" />
+              </div>
+              ${appData.esencias.presentaciones.length > 1
+                ? `<button type="button" class="btn-danger-icon" title="Eliminar presentación" onclick="eliminarPresentacionEsencia('${pres.id}')">🗑️</button>`
+                : ''}
             </div>
 
-            <!-- Contenedor de Tarjetas de Modelos de Velas -->
-            <div id="contenedor-modelos-velas" class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                <!-- Tarjetas generadas dinámicamente -->
+            <div class="model-card-body">
+              <div class="subgrid-3">
+                <div class="field-box highlight-esencia">
+                  <label class="field-label" for="inp-eml-${pres.id}">Esencia usada (ml)</label>
+                  <div class="input-row">
+                    <input type="number" id="inp-eml-${pres.id}" value="${numVal(pres.esenciaMl)}" min="0" step="any"
+                      oninput="editarPresentacionEsencia('${pres.id}', 'esenciaMl', this.value)" />
+                    <span class="input-suffix">ml</span>
+                  </div>
+                  <div id="lbl-epres-esenciacost-${pres.id}" class="field-hint esencia">₡0.00</div>
+                </div>
+
+                <div class="field-box">
+                  <label class="field-label" for="inp-eenv-${pres.id}">Costo Envase (₡)</label>
+                  <div class="input-row">
+                    <span class="input-prefix">₡</span>
+                    <input type="number" id="inp-eenv-${pres.id}" value="${numVal(pres.costoEnvase)}" min="0" step="any"
+                      oninput="editarPresentacionEsencia('${pres.id}', 'costoEnvase', this.value)" />
+                  </div>
+                  <div class="field-hint">Frasco / atomizador</div>
+                </div>
+
+                <div class="field-box">
+                  <label class="field-label" for="inp-eext-${pres.id}">Costo Extra (₡)</label>
+                  <div class="input-row">
+                    <span class="input-prefix">₡</span>
+                    <input type="number" id="inp-eext-${pres.id}" value="${numVal(pres.costoExtra)}" min="0" step="any"
+                      oninput="editarPresentacionEsencia('${pres.id}', 'costoExtra', this.value)" />
+                  </div>
+                  <div class="field-hint">Etiqueta / fijador</div>
+                </div>
+              </div>
+
+              <div class="subgrid-2">
+                <div class="field-box" style="display:flex; flex-direction:column; justify-content:space-between;">
+                  <div>
+                    <span class="field-label">Costo Total Unitario</span>
+                    <div id="lbl-epres-totalcost-${pres.id}" style="font-size:1.25rem; font-weight:800; color:var(--text-main);">₡0.00</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:5px; margin-top:8px; flex-wrap:wrap;">
+                    <span style="font-size:0.72rem; color:var(--text-light); font-weight:600;">Sugerir:</span>
+                    <button type="button" class="btn-chip" onclick="aplicarMultiplicadorEsencia('${pres.id}', 2)">2x</button>
+                    <button type="button" class="btn-chip" onclick="aplicarMultiplicadorEsencia('${pres.id}', 2.5)">2.5x</button>
+                    <button type="button" class="btn-chip" onclick="aplicarMultiplicadorEsencia('${pres.id}', 3)">3x</button>
+                  </div>
+                </div>
+
+                <div class="field-box highlight-success">
+                  <label class="field-label" for="inp-eprecio-${pres.id}" style="color:var(--success);">Precio de Venta (₡)</label>
+                  <div class="input-row">
+                    <span class="input-prefix" style="color:var(--success); font-size:1.15rem;">₡</span>
+                    <input type="number" id="inp-eprecio-${pres.id}" value="${numVal(pres.precioVenta)}" min="0" step="any"
+                      style="font-size:1.25rem; color:#065f46;"
+                      oninput="editarPresentacionEsencia('${pres.id}', 'precioVenta', this.value)" />
+                  </div>
+                  <div class="field-hint success">Editable libremente</div>
+                </div>
+              </div>
             </div>
-        </section>
+          </div>
 
-        <!-- SECCIÓN 3 VELAS: SIMULADOR DE VENTAS Y GANANCIAS PROYECTADAS -->
-        <section class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
-            <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-white px-5 py-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-sm flex items-center justify-center">5</span>
-                    <div>
-                        <h2 class="text-base sm:text-lg font-bold text-slate-800">Simulador de Ventas y Ganancias - Velas</h2>
-                        <p class="text-xs text-slate-500">Ingresa las unidades vendidas por modelo para ver utilidad neta e insumos requeridos</p>
-                    </div>
-                </div>
-                <button onclick="ponerVentasVelasEnCero()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer">
-                    Limpiar ventas (0)
-                </button>
+          <div class="model-card-foot">
+            <div>
+              <span class="foot-label">Ganancia por Unidad</span>
+              <span id="lbl-epres-profit-${pres.id}" class="foot-profit">₡0.00</span>
             </div>
-
-            <div class="p-5 sm:p-6 space-y-6">
-                <!-- Tabla de Ventas por Modelo -->
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                <th class="pb-3 pr-4">Modelo de Vela</th>
-                                <th class="pb-3 px-3 text-center">Unidades Vendidas</th>
-                                <th class="pb-3 px-3 text-right">Materiales (Cera / Mecha)</th>
-                                <th class="pb-3 px-3 text-right">Costo Total</th>
-                                <th class="pb-3 px-3 text-right">Venta Total</th>
-                                <th class="pb-3 pl-3 text-right text-emerald-700">Ganancia Neta</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabla-ventas-velas-body" class="divide-y divide-slate-100 text-sm">
-                            <!-- Filas dinámicas -->
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Resumen de Insumos Necesarios para la Producción Vendida -->
-                <div class="bg-amber-50/70 rounded-xl p-4 border border-amber-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div class="space-y-1">
-                        <p class="text-xs font-bold text-amber-900 uppercase tracking-wider">Requerimiento de Materiales para este Pedido</p>
-                        <div id="velas-resumen-ceras-consumo" class="text-xs sm:text-sm text-slate-700 font-medium flex flex-wrap gap-x-4 gap-y-1">
-                            <!-- Desglose por tipo de cera -->
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-6 shrink-0 border-t md:border-t-0 pt-2 md:pt-0 border-amber-200/60">
-                        <div>
-                            <p class="text-[11px] text-slate-500 uppercase font-semibold">Mecha Total</p>
-                            <p id="velas-total-mecha-usada" class="text-sm font-extrabold text-slate-900">0 cm (0.00 m)</p>
-                        </div>
-                        <div>
-                            <p class="text-[11px] text-slate-500 uppercase font-semibold">Total Velas</p>
-                            <p id="velas-total-unidades" class="text-sm font-extrabold text-amber-800">0 uds</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tarjetas KPI de Resultados Totales Velas -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Ingresos por Ventas</p>
-                        <p id="velas-kpi-ingresos" class="text-2xl font-extrabold text-slate-900 mt-1.5">₡0.00</p>
-                        <p class="text-xs text-slate-400 mt-1">Dinero total recaudado</p>
-                    </div>
-
-                    <div class="p-4 sm:p-5 rounded-2xl bg-rose-50/60 border border-rose-200/70">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-rose-700">Costo Total Producción</p>
-                        <p id="velas-kpi-costos" class="text-2xl font-extrabold text-rose-700 mt-1.5">₡0.00</p>
-                        <p id="velas-kpi-desglose" class="text-[11px] text-rose-600/80 mt-1">Cera/Mecha: ₡0 | Empaque/Otros: ₡0</p>
-                    </div>
-
-                    <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md">
-                        <div class="flex items-center justify-between">
-                            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-100">Ganancia Neta Total</p>
-                            <span class="text-[10px] font-bold uppercase bg-white/20 px-2 py-0.5 rounded-full">Utilidad</span>
-                        </div>
-                        <p id="velas-kpi-ganancia" class="text-2xl sm:text-3xl font-extrabold mt-1.5">₡0.00</p>
-                        <p class="text-xs text-emerald-100 mt-1">Libre después de cubrir insumos</p>
-                    </div>
-
-                    <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/80 border border-amber-200/80">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-amber-900">Rentabilidad Global</p>
-                        <div class="flex items-baseline gap-3 mt-1.5">
-                            <div>
-                                <span id="velas-kpi-margen" class="text-2xl font-extrabold text-amber-700">0%</span>
-                                <span class="text-[11px] text-amber-700 block">Margen venta</span>
-                            </div>
-                            <div class="h-8 w-px bg-amber-200"></div>
-                            <div>
-                                <span id="velas-kpi-roi" class="text-xl font-bold text-orange-700">0%</span>
-                                <span class="text-[11px] text-orange-700 block">Retorno (ROI)</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Barra visual Costo vs Ganancia Velas -->
-                <div class="pt-1">
-                    <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-2">
-                        <span>Distribución de Ingresos (Costo vs. Ganancia Neta)</span>
-                        <span id="velas-barra-label">0% Costo / 0% Ganancia</span>
-                    </div>
-                    <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex p-0.5 border border-slate-200">
-                        <div id="velas-barra-costo" class="bg-rose-500 h-full rounded-l-full smooth-transition" style="width: 0%"></div>
-                        <div id="velas-barra-ganancia" class="bg-emerald-500 h-full rounded-r-full smooth-transition" style="width: 0%"></div>
-                    </div>
-                </div>
+            <div style="text-align:right;">
+              <span class="foot-label">Margen de Venta</span>
+              <span id="lbl-epres-margin-${pres.id}" class="foot-badge">0.0%</span>
             </div>
-        </section>
-    </main>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
 
-    <!-- ===================================================================== -->
-    <!-- PESTAÑA 1: ESENCIAS Y PERFUMES (MANTENIDA ÍNTEGRA)                    -->
-    <!-- ===================================================================== -->
-    <main id="vista-esencias" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-8">
+    function editarPresentacionEsencia(id, campo, valor) {
+      const pres = appData.esencias.presentaciones.find(p => p.id === id);
+      if (!pres) return;
+      if (campo === 'nombre') {
+        pres.nombre = valor;
+      } else {
+        pres[campo] = numVal(valor);
+      }
+      guardarDatos();
+      recalcularEsencias();
+    }
 
-        <!-- SECCIÓN 1: MATERIA PRIMA BASE (ESENCIA) -->
-        <section class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
-<!-- ... existing code ... -->
-                    <div class="flex items-center gap-5 mt-2 text-xs text-slate-500">
-                        <div class="flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                            <span>Inversión / Costos</span>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                            <span>Ganancia Neta</span>
-                        </div>
-                    </div>
-                </div>
+    function aplicarMultiplicadorEsencia(id, mult) {
+      const pres = appData.esencias.presentaciones.find(p => p.id === id);
+      if (!pres) return;
+      const calc = calcularCostosPresentacionEsencia(pres);
+      const precioSugerido = Math.ceil((calc.costoTotalUnidad * mult) / 50) * 50;
+      pres.precioVenta = precioSugerido;
+      const inp = document.getElementById(`inp-eprecio-${id}`);
+      if (inp) inp.value = precioSugerido;
+      guardarDatos();
+      recalcularEsencias();
+      mostrarToast(`Precio sugerido (${mult}x): ${fmtCRC(precioSugerido)}`);
+    }
+
+    function cambiarVentasEsencia(id, delta) {
+      const pres = appData.esencias.presentaciones.find(p => p.id === id);
+      if (!pres) return;
+      pres.unidadesVendidas = Math.max(0, Math.round(numVal(pres.unidadesVendidas) + delta));
+      guardarDatos();
+      recalcularEsencias();
+    }
+
+    function agregarPresentacionEsencia() {
+      const n = appData.esencias.presentaciones.length + 1;
+      appData.esencias.presentaciones.push({
+        id: 'pres-' + Date.now(),
+        nombre: `Presentación #${n} (50 ml)`,
+        esenciaMl: 50,
+        costoEnvase: 350,
+        costoExtra: 0,
+        precioVenta: 3800,
+        unidadesVendidas: 0
+      });
+      guardarDatos();
+      renderizarPresentacionesEsencias();
+      renderizarTablaVentasEsencias();
+      recalcularEsencias();
+      mostrarToast('Nueva presentación agregada');
+    }
+
+    function eliminarPresentacionEsencia(id) {
+      if (appData.esencias.presentaciones.length <= 1) {
+        mostrarToast('Debe haber al menos una presentación');
+        return;
+      }
+      appData.esencias.presentaciones = appData.esencias.presentaciones.filter(p => p.id !== id);
+      guardarDatos();
+      renderizarPresentacionesEsencias();
+      renderizarTablaVentasEsencias();
+      recalcularEsencias();
+      mostrarToast('Presentación eliminada');
+    }
+
+    function limpiarVentasEsencias() {
+      appData.esencias.presentaciones.forEach(p => (p.unidadesVendidas = 0));
+      guardarDatos();
+      renderizarTablaVentasEsencias();
+      recalcularEsencias();
+      mostrarToast('Ventas de esencias reiniciadas a 0');
+    }
+
+    function renderizarTablaVentasEsencias() {
+      const tbody = document.getElementById('tbody-ventas-esencias');
+      tbody.innerHTML = '';
+
+      appData.esencias.presentaciones.forEach(pres => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div id="etbl-nom-${pres.id}" style="font-weight:800; color:var(--text-main);">${esc(pres.nombre)}</div>
+            <div id="etbl-det-${pres.id}" style="font-size:0.76rem; color:var(--text-light);"></div>
+          </td>
+          <td style="text-align:center;">
+            <div class="qty-control">
+              <button type="button" class="qty-btn" onclick="cambiarVentasEsencia('${pres.id}', -1)">−</button>
+              <input type="number" id="etbl-qty-${pres.id}" class="qty-input" value="${numVal(pres.unidadesVendidas)}" min="0" step="1"
+                oninput="editarPresentacionEsencia('${pres.id}', 'unidadesVendidas', this.value)" />
+              <button type="button" class="qty-btn" onclick="cambiarVentasEsencia('${pres.id}', 1)">+</button>
             </div>
-        </section>
+          </td>
+          <td id="etbl-ml-${pres.id}" style="text-align:right; font-weight:700; color:var(--esencia-text);">0 ml</td>
+          <td id="etbl-cost-${pres.id}" style="text-align:right; font-weight:700; color:var(--danger);">₡0.00</td>
+          <td id="etbl-rev-${pres.id}" style="text-align:right; font-weight:700;">₡0.00</td>
+          <td id="etbl-prof-${pres.id}" style="text-align:right; font-weight:800; color:var(--success);">₡0.00</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
 
-    </main>
+    function recalcularEsencias() {
+      const costoPorMl = tasaBaseEsencia();
+      const elBaseMl = document.getElementById('lbl-ebase-costo-ml');
+      if (elBaseMl) elBaseMl.textContent = `${fmtCRC(costoPorMl)} / ml`;
 
-    <script>
-        // Clave para guardar automáticamente en el navegador
-        const STORAGE_KEY_ESENCIAS = 'calculadora_esencias_cr_v1';
-        const STORAGE_KEY_VELAS = 'calculadora_velas_cr_v1';
+      const tbody = document.getElementById('tbody-ventas-esencias');
+      if (tbody && tbody.children.length !== appData.esencias.presentaciones.length) {
+        renderizarTablaVentasEsencias();
+      }
 
-        let pestanaActiva = 'velas';
+      let totalUds = 0;
+      let totalMlUsados = 0;
+      let totalCostos = 0;
+      let totalIngresos = 0;
 
-        // =========================================================================
-        // ESTADO INICIAL: ESENCIAS Y PERFUMES
-        // =========================================================================
-        const ESTADO_INICIAL = {
-            baseMl: 120,
-            baseCosto: 3400,
-            presentaciones: [
-                {
-                    id: 'pres-30ml',
-                    nombre: 'Envase 30 ml',
-                    capacidadMl: 30,
-                    esenciaMl: 30,
-                    costoEnvase: 271.65,
-                    costoExtra: 0,
-                    precioVenta: 2500,
-                    unidadesVendidas: 4
-                },
-                {
-                    id: 'pres-25ml',
-                    nombre: 'Envase 25 ml',
-                    capacidadMl: 25,
-                    esenciaMl: 25,
-                    costoEnvase: 271.65,
-                    costoExtra: 0,
-                    precioVenta: 2200,
-                    unidadesVendidas: 4
-                }
-            ]
-        };
+      appData.esencias.presentaciones.forEach(pres => {
+        const calc = calcularCostosPresentacionEsencia(pres);
+        const precio = numVal(pres.precioVenta);
+        const ganUnd = precio - calc.costoTotalUnidad;
+        const margen = precio > 0 ? (ganUnd / precio) * 100 : 0;
 
-        // =========================================================================
-        // ESTADO INICIAL: VELAS / CANDELAS
-        // =========================================================================
-        const ESTADO_INICIAL_VELAS = {
-            ceras: [
-                { id: 'cera-soya', nombre: 'Cera de Soya', pesoGramos: 1000, costoCompra: 4800 },
-                { id: 'cera-parafina', nombre: 'Parafina', pesoGramos: 1000, costoCompra: 3200 },
-                { id: 'cera-gel', nombre: 'Parafina Gel', pesoGramos: 1000, costoCompra: 5500 },
-                { id: 'cera-abeja', nombre: 'Cera de Abeja', pesoGramos: 1000, costoCompra: 8500 },
-                { id: 'cera-coco', nombre: 'Cera de Coco', pesoGramos: 1000, costoCompra: 6200 }
-            ],
-            mechaMetros: 60,
-            mechaCosto: 1900,
-            fraganciaGramos: 120,
-            fraganciaCosto: 3400,
-            modelos: [
-                {
-                    id: 'vela-soya-vidrio',
-                    nombre: 'Vela Aromática Soya (Vidrio)',
-                    ceraId: 'cera-soya',
-                    pesoCeraG: 150,
-                    largoMechaCm: 12,
-                    fraganciaG: 12,
-                    tipoRecipiente: 'Vidrio',
-                    costoRecipiente: 850,
-                    costoTarjeta: 120,
-                    costoBolsa: 150,
-                    costoDecoracion: 100,
-                    precioVenta: 4500,
-                    unidadesVendidas: 5
-                },
-                {
-                    id: 'vela-coco-lata',
-                    nombre: 'Vela Cera de Coco (Lata)',
-                    ceraId: 'cera-coco',
-                    pesoCeraG: 100,
-                    largoMechaCm: 10,
-                    fraganciaG: 8,
-                    tipoRecipiente: 'Lata',
-                    costoRecipiente: 550,
-                    costoTarjeta: 100,
-                    costoBolsa: 120,
-                    costoDecoracion: 80,
-                    precioVenta: 3500,
-                    unidadesVendidas: 6
-                },
-                {
-                    id: 'vela-gel-decorativa',
-                    nombre: 'Vela Decorativa Parafina Gel',
-                    ceraId: 'cera-gel',
-                    pesoCeraG: 120,
-                    largoMechaCm: 11,
-                    fraganciaG: 6,
-                    tipoRecipiente: 'Vidrio',
-                    costoRecipiente: 750,
-                    costoTarjeta: 100,
-                    costoBolsa: 150,
-                    costoDecoracion: 250,
-                    precioVenta: 4200,
-                    unidadesVendidas: 3
-                }
-            ]
-        };
+        const elEsCost = document.getElementById(`lbl-epres-esenciacost-${pres.id}`);
+        const elTotCost = document.getElementById(`lbl-epres-totalcost-${pres.id}`);
+        const elProfit = document.getElementById(`lbl-epres-profit-${pres.id}`);
+        const elMargin = document.getElementById(`lbl-epres-margin-${pres.id}`);
 
-        let estado = cargarEstado(STORAGE_KEY_ESENCIAS, ESTADO_INICIAL);
-        let estadoVelas = cargarEstado(STORAGE_KEY_VELAS, ESTADO_INICIAL_VELAS);
+        if (elEsCost) elEsCost.textContent = `Esencia: ${fmtCRC(calc.costoEsenciaUsada)}`;
+        if (elTotCost) elTotCost.textContent = fmtCRC(calc.costoTotalUnidad);
 
-        // Cargar estado genérico desde localStorage o usar valores iniciales
-        function cargarEstado(clave, defecto) {
-            try {
-                const guardado = localStorage.getItem(clave);
-                if (guardado) {
-                    const parsed = JSON.parse(guardado);
-                    if (parsed && typeof parsed === 'object') {
-                        return parsed;
-                    }
-                }
-            } catch (e) {
-                console.warn('No se pudo leer localStorage:', e);
-            }
-            return JSON.parse(JSON.stringify(defecto));
+        if (elProfit && elMargin) {
+          elProfit.textContent = fmtCRC(ganUnd);
+          if (ganUnd >= 0) {
+            elProfit.className = 'foot-profit';
+            elMargin.className = 'foot-badge';
+            elMargin.textContent = `${margen.toFixed(1)}% margen`;
+          } else {
+            elProfit.className = 'foot-profit negative';
+            elMargin.className = 'foot-badge negative';
+            elMargin.textContent = `Pérdida (${margen.toFixed(1)}%)`;
+          }
         }
 
-        // Guardar estado en localStorage
-        function guardarEstado() {
-            try {
-                localStorage.setItem(STORAGE_KEY_ESENCIAS, JSON.stringify(estado));
-                localStorage.setItem(STORAGE_KEY_VELAS, JSON.stringify(estadoVelas));
-            } catch (e) {
-                console.warn('No se pudo guardar en localStorage:', e);
-            }
+        const uds = numVal(pres.unidadesVendidas);
+        const mlFila = uds * numVal(pres.esenciaMl);
+        const costoFila = uds * calc.costoTotalUnidad;
+        const ingresoFila = uds * precio;
+        const ganFila = ingresoFila - costoFila;
+
+        totalUds += uds;
+        totalMlUsados += mlFila;
+        totalCostos += costoFila;
+        totalIngresos += ingresoFila;
+
+        const elNom = document.getElementById(`etbl-nom-${pres.id}`);
+        const elDet = document.getElementById(`etbl-det-${pres.id}`);
+        const elQty = document.getElementById(`etbl-qty-${pres.id}`);
+        const elMl = document.getElementById(`etbl-ml-${pres.id}`);
+        const elCost = document.getElementById(`etbl-cost-${pres.id}`);
+        const elRev = document.getElementById(`etbl-rev-${pres.id}`);
+        const elProf = document.getElementById(`etbl-prof-${pres.id}`);
+
+        if (elNom) elNom.textContent = pres.nombre;
+        if (elDet) {
+          elDet.textContent = `${numVal(pres.esenciaMl)} ml esencia · Costo und: ${fmtCRC(calc.costoTotalUnidad)} · Venta: ${fmtCRC(precio)}`;
         }
-
-        // Cambiar entre pestaña Velas y pestaña Esencias
-        function cambiarPestana(tab) {
-            pestanaActiva = tab;
-            const vistaVelas = document.getElementById('vista-velas');
-            const vistaEsencias = document.getElementById('vista-esencias');
-            const btnVelas = document.getElementById('tab-btn-velas');
-            const btnEsencias = document.getElementById('tab-btn-esencias');
-            const iconBox = document.getElementById('header-icon-box');
-            const iconVela = document.getElementById('header-icon-vela');
-            const iconEsencia = document.getElementById('header-icon-esencia');
-
-            if (tab === 'velas') {
-                vistaVelas.classList.remove('hidden');
-                vistaEsencias.classList.add('hidden');
-                btnVelas.className = 'flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-amber-700 shadow-xs smooth-transition cursor-pointer';
-                btnEsencias.className = 'flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 smooth-transition cursor-pointer';
-                iconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md smooth-transition';
-                iconVela.classList.remove('hidden');
-                iconEsencia.classList.add('hidden');
-            } else {
-                vistaEsencias.classList.remove('hidden');
-                vistaVelas.classList.add('hidden');
-                btnEsencias.className = 'flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-700 shadow-xs smooth-transition cursor-pointer';
-                btnVelas.className = 'flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 smooth-transition cursor-pointer';
-                iconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md smooth-transition';
-                iconEsencia.classList.remove('hidden');
-                iconVela.classList.add('hidden');
-            }
+        if (elQty && document.activeElement !== elQty) {
+          elQty.value = uds;
         }
-// ... existing code ...
-        // Modal restaurar
-        function mostrarModalRestaurar() {
-            const desc = document.getElementById('modal-restaurar-desc');
-            if (pestanaActiva === 'velas') {
-                desc.textContent = 'Se restaurarán los tipos de cera (Parafina, Soya, Gel, Abeja, Coco), la mecha de 60m a ₡1,900 y los modelos de velas iniciales.';
-            } else {
-                desc.textContent = 'Se restaurarán los datos base de Esencias (120 ml a ₡3,400 y envases de 30 ml y 25 ml a ₡271.65).';
-            }
-            document.getElementById('modal-restaurar').classList.remove('hidden');
+        if (elMl) elMl.textContent = `${mlFila.toLocaleString('en-US')} ml`;
+        if (elCost) elCost.textContent = fmtCRC(costoFila);
+        if (elRev) elRev.textContent = fmtCRC(ingresoFila);
+        if (elProf) {
+          elProf.textContent = fmtCRC(ganFila);
+          elProf.style.color = ganFila >= 0 ? 'var(--success)' : 'var(--danger)';
         }
-        function cerrarModalRestaurar() {
-            document.getElementById('modal-restaurar').classList.add('hidden');
-        }
-        function restaurarValoresPorDefecto() {
-            if (pestanaActiva === 'velas') {
-                estadoVelas = JSON.parse(JSON.stringify(ESTADO_INICIAL_VELAS));
-                guardarEstado();
-                cargarInputsBaseVelas();
-                renderizarTablaCeras();
-                renderizarModelosVelas();
-                recalcularTodoVelas();
-                mostrarToast('Valores de Velas restaurados');
-            } else {
-                estado = JSON.parse(JSON.stringify(ESTADO_INICIAL));
-                guardarEstado();
-                document.getElementById('base-ml').value = estado.baseMl;
-                document.getElementById('base-costo').value = estado.baseCosto;
-                renderizarPresentaciones();
-                recalcularTodo();
-                mostrarToast('Valores de Esencias restaurados');
-            }
-            cerrarModalRestaurar();
-        }
-
-        // =========================================================================
-        // LÓGICA DE VELAS / CANDELAS
-        // =========================================================================
-
-        function cargarInputsBaseVelas() {
-            document.getElementById('vela-mecha-metros').value = estadoVelas.mechaMetros;
-            document.getElementById('vela-mecha-costo').value = estadoVelas.mechaCosto;
-            document.getElementById('vela-frag-gramos').value = estadoVelas.fraganciaGramos;
-            document.getElementById('vela-frag-costo').value = estadoVelas.fraganciaCosto;
-        }
-
-        function actualizarInsumoVela(campo, valor) {
-            const num = parseFloat(valor);
-            estadoVelas[campo] = isNaN(num) || num < 0 ? 0 : num;
-            guardarEstado();
-            recalcularTodoVelas();
-        }
-
-        function actualizarCera(id, campo, valor) {
-            const cera = estadoVelas.ceras.find(c => c.id === id);
-            if (!cera) return;
-            if (campo === 'nombre') {
-                cera.nombre = valor;
-                // Actualizar opciones de select en modelos sin perder foco
-                estadoVelas.modelos.forEach(m => {
-                    const sel = document.getElementById(`vela-sel-cera-${m.id}`);
-                    if (sel) {
-                        const opt = sel.querySelector(`option[value="${id}"]`);
-                        if (opt) opt.textContent = valor;
-                    }
-                });
-            } else {
-                const num = parseFloat(valor);
-                cera[campo] = isNaN(num) || num < 0 ? 0 : num;
-            }
-            guardarEstado();
-            recalcularTodoVelas();
-        }
-
-        function agregarTipoCera() {
-            const nuevoId = 'cera-' + Date.now();
-            estadoVelas.ceras.push({
-                id: nuevoId,
-                nombre: 'Nueva Cera / Mezcla',
-                pesoGramos: 1000,
-                costoCompra: 4500
-            });
-            guardarEstado();
-            renderizarTablaCeras();
-            renderizarModelosVelas();
-            recalcularTodoVelas();
-            mostrarToast('Tipo de cera agregado');
-        }
-
-        function eliminarTipoCera(id) {
-            if (estadoVelas.ceras.length <= 1) {
-                mostrarToast('Debe existir al menos un tipo de cera');
-                return;
-            }
-            estadoVelas.ceras = estadoVelas.ceras.filter(c => c.id !== id);
-            // Reasignar modelos que usaban esta cera
-            const primeraCeraId = estadoVelas.ceras[0].id;
-            estadoVelas.modelos.forEach(m => {
-                if (m.ceraId === id) m.ceraId = primeraCeraId;
-            });
-            guardarEstado();
-            renderizarTablaCeras();
-            renderizarModelosVelas();
-            recalcularTodoVelas();
-            mostrarToast('Tipo de cera eliminado');
-        }
-
-        function actualizarModeloVela(id, campo, valor) {
-            const mod = estadoVelas.modelos.find(m => m.id === id);
-            if (!mod) return;
-            if (campo === 'nombre' || campo === 'ceraId' || campo === 'tipoRecipiente') {
-                mod[campo] = valor;
-            } else {
-                const num = parseFloat(valor);
-                mod[campo] = isNaN(num) || num < 0 ? 0 : num;
-            }
-            guardarEstado();
-            recalcularTodoVelas();
-        }
-
-        function sugerirPrecioVela(id, multiplicador) {
-            const mod = estadoVelas.modelos.find(m => m.id === id);
-            if (!mod) return;
-            const costos = calcularCostoModeloVela(mod);
-            // Redondear a múltiplos de 50 colones para precios limpios
-            const sugerido = Math.ceil((costos.totalUnidad * multiplicador) / 50) * 50;
-            mod.precioVenta = sugerido;
-            const inputEl = document.getElementById(`vela-input-precioVenta-${id}`);
-            if (inputEl) inputEl.value = sugerido;
-            guardarEstado();
-            recalcularTodoVelas();
-            mostrarToast(`Precio sugerido aplicado: ${formatearColones(sugerido)}`);
-        }
-
-        function cambiarUnidadesVendidasVela(id, delta) {
-            const mod = estadoVelas.modelos.find(m => m.id === id);
-            if (!mod) return;
-            mod.unidadesVendidas = Math.max(0, (Number(mod.unidadesVendidas) || 0) + delta);
-            guardarEstado();
-            recalcularTodoVelas();
-        }
-
-        function agregarModeloVela() {
-            const nuevoId = 'vela-' + Date.now();
-            const num = estadoVelas.modelos.length + 1;
-            const ceraDefecto = estadoVelas.ceras[0] ? estadoVelas.ceras[0].id : '';
-            estadoVelas.modelos.push({
-                id: nuevoId,
-                nombre: `Vela Artesanal #${num}`,
-                ceraId: ceraDefecto,
-                pesoCeraG: 120,
-                largoMechaCm: 12,
-                fraganciaG: 10,
-                tipoRecipiente: 'Vidrio',
-                costoRecipiente: 800,
-                costoTarjeta: 100,
-                costoBolsa: 150,
-                costoDecoracion: 100,
-                precioVenta: 4000,
-                unidadesVendidas: 0
-            });
-            guardarEstado();
-            renderizarModelosVelas();
-            recalcularTodoVelas();
-            mostrarToast('Nuevo modelo de vela agregado');
-        }
-
-        function eliminarModeloVela(id) {
-            if (estadoVelas.modelos.length <= 1) {
-                mostrarToast('Debe haber al menos un modelo de vela');
-                return;
-            }
-            estadoVelas.modelos = estadoVelas.modelos.filter(m => m.id !== id);
-            guardarEstado();
-            renderizarModelosVelas();
-            recalcularTodoVelas();
-            mostrarToast('Modelo de vela eliminado');
-        }
-
-        function ponerVentasVelasEnCero() {
-            estadoVelas.modelos.forEach(m => m.unidadesVendidas = 0);
-            guardarEstado();
-            recalcularTodoVelas();
-            mostrarToast('Ventas de velas reiniciadas a 0');
-        }
-
-        function obtenerCostoPorGramoCera(ceraId) {
-            const cera = estadoVelas.ceras.find(c => c.id === ceraId) || estadoVelas.ceras[0];
-            if (!cera || cera.pesoGramos <= 0) return { costoPorGramo: 0, nombreCera: 'Sin cera' };
-            return {
-                costoPorGramo: cera.costoCompra / cera.pesoGramos,
-                nombreCera: cera.nombre
-            };
-        }
-
-        function calcularCostoModeloVela(mod) {
-            const { costoPorGramo, nombreCera } = obtenerCostoPorGramoCera(mod.ceraId);
-            const totalCmMecha = (Number(estadoVelas.mechaMetros) || 0) * 100;
-            const costoPorCmMecha = totalCmMecha > 0 ? ((Number(estadoVelas.mechaCosto) || 0) / totalCmMecha) : 0;
-            const costoPorGramoFrag = (Number(estadoVelas.fraganciaGramos) || 0) > 0
-                ? ((Number(estadoVelas.fraganciaCosto) || 0) / estadoVelas.fraganciaGramos)
-                : 0;
-
-            const costoCera = (Number(mod.pesoCeraG) || 0) * costoPorGramo;
-            const costoMecha = (Number(mod.largoMechaCm) || 0) * costoPorCmMecha;
-            const costoFragancia = (Number(mod.fraganciaG) || 0) * costoPorGramoFrag;
-            const costoRecipiente = Number(mod.costoRecipiente) || 0;
-            const costoTarjeta = Number(mod.costoTarjeta) || 0;
-            const costoBolsa = Number(mod.costoBolsa) || 0;
-            const costoDecoracion = Number(mod.costoDecoracion) || 0;
-
-            const totalUnidad = costoCera + costoMecha + costoFragancia + costoRecipiente + costoTarjeta + costoBolsa + costoDecoracion;
-
-            return {
-                nombreCera,
-                costoCera,
-                costoMecha,
-                costoFragancia,
-                costoRecipiente,
-                costoTarjeta,
-                costoBolsa,
-                costoDecoracion,
-                totalUnidad
-            };
-        }
-
-        function renderizarTablaCeras() {
-            const tbody = document.getElementById('tabla-ceras-body');
-            tbody.innerHTML = '';
-
-            estadoVelas.ceras.forEach(cera => {
-                const costoG = cera.pesoGramos > 0 ? (cera.costoCompra / cera.pesoGramos) : 0;
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-amber-50/40 smooth-transition';
-                tr.innerHTML = `
-                    <td class="py-2.5 pr-2">
-                        <input type="text" value="${escapeHtml(cera.nombre)}"
-                            aria-label="Nombre de cera"
-                            class="w-full font-semibold text-slate-800 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-amber-600 focus:outline-none py-1"
-                            oninput="actualizarCera('${cera.id}', 'nombre', this.value)">
-                    </td>
-                    <td class="py-2.5 px-2 text-right">
-                        <div class="inline-flex items-center justify-end bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 focus-within:border-amber-500 focus-within:bg-white">
-                            <input type="number" value="${cera.pesoGramos}" min="1" step="any"
-                                class="w-16 sm:w-20 text-right font-bold text-slate-900 bg-transparent focus:outline-none text-xs sm:text-sm"
-                                oninput="actualizarCera('${cera.id}', 'pesoGramos', this.value)">
-                            <span class="text-xs text-slate-400 ml-1">g</span>
-                        </div>
-                    </td>
-                    <td class="py-2.5 px-2 text-right">
-                        <div class="inline-flex items-center justify-end bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 focus-within:border-amber-500 focus-within:bg-white">
-                            <span class="text-xs text-slate-400 mr-1">₡</span>
-                            <input type="number" value="${cera.costoCompra}" min="0" step="any"
-                                class="w-16 sm:w-24 text-right font-bold text-slate-900 bg-transparent focus:outline-none text-xs sm:text-sm"
-                                oninput="actualizarCera('${cera.id}', 'costoCompra', this.value)">
-                        </div>
-                    </td>
-                    <td class="py-2.5 pl-2 text-right">
-                        <span id="cera-costo-g-${cera.id}" class="inline-block font-extrabold text-amber-700 bg-amber-100/70 px-2.5 py-1 rounded-lg text-xs">
-                            ${formatearColones(costoG)}/g
-                        </span>
-                    </td>
-                    <td class="py-2.5 pl-1 text-right">
-                        ${estadoVelas.ceras.length > 1 ? `
-                        <button onclick="eliminarTipoCera('${cera.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded-md hover:bg-rose-50 cursor-pointer" title="Eliminar cera">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>` : ''}
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        function renderizarModelosVelas() {
-            const contenedor = document.getElementById('contenedor-modelos-velas');
-            contenedor.innerHTML = '';
-
-            estadoVelas.modelos.forEach((mod, index) => {
-                const opcionesCera = estadoVelas.ceras.map(c =>
-                    `<option value="${c.id}" ${c.id === mod.ceraId ? 'selected' : ''}>${escapeHtml(c.nombre)}</option>`
-                ).join('');
-
-                const card = document.createElement('div');
-                card.id = `vela-card-${mod.id}`;
-                card.className = 'bg-white rounded-2xl border border-slate-200/90 card-shadow overflow-hidden flex flex-col justify-between smooth-transition hover:border-amber-300';
-
-                card.innerHTML = `
-                    <div>
-                        <!-- Encabezado Editable -->
-                        <div class="bg-gradient-to-r from-amber-50/80 to-slate-50 px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-2.5 flex-1">
-                                <span class="w-6 h-6 rounded-md bg-amber-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                                    ${index + 1}
-                                </span>
-                                <input type="text" value="${escapeHtml(mod.nombre)}"
-                                    aria-label="Nombre del modelo de vela"
-                                    class="font-bold text-slate-800 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-amber-600 focus:outline-none text-base w-full py-0.5"
-                                    oninput="actualizarModeloVela('${mod.id}', 'nombre', this.value)">
-                            </div>
-                            ${estadoVelas.modelos.length > 1 ? `
-                            <button onclick="eliminarModeloVela('${mod.id}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 smooth-transition cursor-pointer" title="Eliminar modelo">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                </svg>
-                            </button>` : ''}
-                        </div>
-
-                        <div class="p-5 space-y-4">
-                            <!-- Fila 1: Tipo de Cera + Peso Cera + Mecha -->
-                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                                <!-- Selector Tipo de Cera -->
-                                <div class="sm:col-span-5 bg-amber-50/50 p-3 rounded-xl border border-amber-200/80 focus-within:border-amber-500">
-                                    <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-900 mb-1">
-                                        Tipo de Cera
-                                    </label>
-                                    <select id="vela-sel-cera-${mod.id}"
-                                        class="w-full font-bold text-slate-900 bg-transparent focus:outline-none text-sm cursor-pointer"
-                                        onchange="actualizarModeloVela('${mod.id}', 'ceraId', this.value)">
-                                        ${opcionesCera}
-                                    </select>
-                                    <p id="vela-sub-cera-rate-${mod.id}" class="text-[11px] text-amber-700 mt-1">₡0.00 / g</p>
-                                </div>
-
-                                <!-- Peso de Cera (g) -->
-                                <div class="sm:col-span-4 bg-slate-50 p-3 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white">
-                                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                        Peso Cera (g)
-                                    </label>
-                                    <div class="relative flex items-center">
-                                        <input type="number" value="${mod.pesoCeraG}" min="0" step="any"
-                                            class="w-full font-bold text-slate-900 bg-transparent focus:outline-none text-base pr-6"
-                                            oninput="actualizarModeloVela('${mod.id}', 'pesoCeraG', this.value)">
-                                        <span class="absolute right-0 text-xs font-semibold text-slate-400">g</span>
-                                    </div>
-                                    <p id="vela-costo-cera-${mod.id}" class="text-[11px] font-semibold text-amber-700 mt-1">₡0.00</p>
-                                </div>
-
-                                <!-- Largo de Mecha (cm) -->
-                                <div class="sm:col-span-3 bg-slate-50 p-3 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white">
-                                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                        Mecha (cm)
-                                    </label>
-                                    <div class="relative flex items-center">
-                                        <input type="number" value="${mod.largoMechaCm}" min="0" step="any"
-                                            class="w-full font-bold text-slate-900 bg-transparent focus:outline-none text-base pr-7"
-                                            oninput="actualizarModeloVela('${mod.id}', 'largoMechaCm', this.value)">
-                                        <span class="absolute right-0 text-xs font-semibold text-slate-400">cm</span>
-                                    </div>
-                                    <p id="vela-costo-mecha-${mod.id}" class="text-[11px] font-semibold text-orange-700 mt-1">₡0.00</p>
-                                </div>
-                            </div>
-
-                            <!-- Fila 2: Recipiente (Tipo + Costo) y Fragancia -->
-                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                                <!-- Tipo Recipiente -->
-                                <div class="sm:col-span-4 bg-slate-50 p-3 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white">
-                                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                        Recipiente
-                                    </label>
-                                    <input type="text" list="lista-recipientes" value="${escapeHtml(mod.tipoRecipiente)}"
-                                        placeholder="Vidrio, Lata..."
-                                        class="w-full font-bold text-slate-900 bg-transparent focus:outline-none text-sm"
-                                        oninput="actualizarModeloVela('${mod.id}', 'tipoRecipiente', this.value)">
-                                    <p class="text-[11px] text-slate-400 mt-1">Vidrio, lata, molde</p>
-                                </div>
-
-                                <!-- Costo Recipiente -->
-                                <div class="sm:col-span-4 bg-slate-50 p-3 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white">
-                                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                        Costo Recipiente
-                                    </label>
-                                    <div class="flex items-center">
-                                        <span class="font-bold text-slate-400 mr-1">₡</span>
-                                        <input type="number" value="${mod.costoRecipiente}" min="0" step="any"
-                                            class="w-full font-bold text-slate-900 bg-transparent focus:outline-none text-base"
-                                            oninput="actualizarModeloVela('${mod.id}', 'costoRecipiente', this.value)">
-                                    </div>
-                                    <p class="text-[11px] text-slate-400 mt-1">Por unidad</p>
-                                </div>
-
-                                <!-- Fragancia (g) -->
-                                <div class="sm:col-span-4 bg-slate-50 p-3 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white">
-                                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                        Fragancia (g)
-                                    </label>
-                                    <div class="relative flex items-center">
-                                        <input type="number" value="${mod.fraganciaG}" min="0" step="any"
-                                            class="w-full font-bold text-slate-900 bg-transparent focus:outline-none text-base pr-6"
-                                            oninput="actualizarModeloVela('${mod.id}', 'fraganciaG', this.value)">
-                                        <span class="absolute right-0 text-xs font-semibold text-slate-400">g</span>
-                                    </div>
-                                    <p id="vela-costo-frag-${mod.id}" class="text-[11px] font-semibold text-slate-600 mt-1">₡0.00</p>
-                                </div>
-                            </div>
-
-                            <!-- Fila 3: Empaque y Presentación (Tarjeta, Bolsa, Decoración adicional) -->
-                            <div class="grid grid-cols-3 gap-3">
-                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white">
-                                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                        Tarjeta
-                                    </label>
-                                    <div class="flex items-center">
-                                        <span class="font-bold text-slate-400 mr-1 text-sm">₡</span>
-                                        <input type="number" value="${mod.costoTarjeta}" min="0" step="any"
-                                            class="w-full font-bold text-slate-900 bg-transparent focus:outline-none text-sm sm:text-base"
-                                            oninput="actualizarModeloVela('${mod.id}', 'costoTarjeta', this.value)">
-                                    </div>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Etiqueta / tag</p>
-                                </div>
-
-                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white">
-                                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                        Bolsa
-                                    </label>
-                                    <div class="flex items-center">
-                                        <span class="font-bold text-slate-400 mr-1 text-sm">₡</span>
-                                        <input type="number" value="${mod.costoBolsa}" min="0" step="any"
-                                            class="w-full font-bold text-slate-900 bg-transparent focus:outline-none text-sm sm:text-base"
-                                            oninput="actualizarModeloVela('${mod.id}', 'costoBolsa', this.value)">
-                                    </div>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Empaque entrega</p>
-                                </div>
-
-                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:bg-white">
-                                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                                        Decoración
-                                    </label>
-                                    <div class="flex items-center">
-                                        <span class="font-bold text-slate-400 mr-1 text-sm">₡</span>
-                                        <input type="number" value="${mod.costoDecoracion}" min="0" step="any"
-                                            class="w-full font-bold text-slate-900 bg-transparent focus:outline-none text-sm sm:text-base"
-                                            oninput="actualizarModeloVela('${mod.id}', 'costoDecoracion', this.value)">
-                                    </div>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Flores, color, etc.</p>
-                                </div>
-                            </div>
-
-                            <!-- Fila 4: Costo Total Unitario vs Precio de Venta -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-                                <div class="p-3.5 rounded-xl bg-slate-100/90 border border-slate-200/80 flex flex-col justify-between">
-                                    <div>
-                                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Costo Total por Vela</span>
-                                        <span id="vela-total-costo-${mod.id}" class="text-xl font-extrabold text-slate-800 block mt-0.5">₡0.00</span>
-                                    </div>
-                                    <div class="flex items-center gap-1.5 mt-2">
-                                        <span class="text-[10px] text-slate-500">Sugerir venta:</span>
-                                        <button type="button" onclick="sugerirPrecioVela('${mod.id}', 2)" class="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-amber-50 hover:border-amber-400 text-slate-700 cursor-pointer">2x</button>
-                                        <button type="button" onclick="sugerirPrecioVela('${mod.id}', 2.5)" class="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-amber-50 hover:border-amber-400 text-slate-700 cursor-pointer">2.5x</button>
-                                        <button type="button" onclick="sugerirPrecioVela('${mod.id}', 3)" class="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-amber-50 hover:border-amber-400 text-slate-700 cursor-pointer">3x</button>
-                                    </div>
-                                </div>
-
-                                <div class="p-3.5 rounded-xl bg-emerald-50/70 border-2 border-emerald-500/40 focus-within:border-emerald-600 focus-within:bg-white smooth-transition flex flex-col justify-center">
-                                    <div class="flex items-center justify-between mb-0.5">
-                                        <label class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Precio de Venta (₡)</label>
-                                        <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">Editable</span>
-                                    </div>
-                                    <div class="relative flex items-center">
-                                        <span class="text-xl font-extrabold text-emerald-700 mr-1">₡</span>
-                                        <input type="number" id="vela-input-precioVenta-${mod.id}" value="${mod.precioVenta}" min="0" step="any"
-                                            class="w-full text-xl font-extrabold text-emerald-900 bg-transparent focus:outline-none"
-                                            oninput="actualizarModeloVela('${mod.id}', 'precioVenta', this.value)">
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Pie de Tarjeta: Ganancia Unitaria y Margen -->
-                    <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-2">
-                        <div>
-                            <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Ganancia por Vela</span>
-                            <span id="vela-ganancia-und-${mod.id}" class="text-lg font-extrabold text-emerald-400">₡0.00</span>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Margen / Retorno</span>
-                            <span id="vela-margen-und-${mod.id}" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 inline-block mt-0.5">0%</span>
-                        </div>
-                    </div>
-                `;
-
-                contenedor.appendChild(card);
-            });
-
-            // Datalist para sugerencias rápidas de recipientes
-            if (!document.getElementById('lista-recipientes')) {
-                const datalist = document.createElement('datalist');
-                datalist.id = 'lista-recipientes';
-                datalist.innerHTML = `
-                    <option value="Vidrio">
-                    <option value="Lata">
-                    <option value="Cerámica">
-                    <option value="Sin recipiente (Molde)">
-                    <option value="Yeso / Concreto">
-                `;
-                document.body.appendChild(datalist);
-            }
-        }
-
-        function recalcularTodoVelas() {
-            // 1. Actualizar tasas base en Sección 1 Velas
-            estadoVelas.ceras.forEach(cera => {
-                const costoG = cera.pesoGramos > 0 ? (cera.costoCompra / cera.pesoGramos) : 0;
-                const el = document.getElementById(`cera-costo-g-${cera.id}`);
-                if (el) el.textContent = `${formatearColones(costoG)}/g`;
-            });
-
-            const totalCmMecha = (Number(estadoVelas.mechaMetros) || 0) * 100;
-            const costoPorCmMecha = totalCmMecha > 0 ? ((Number(estadoVelas.mechaCosto) || 0) / totalCmMecha) : 0;
-            document.getElementById('vela-mecha-cm-info').textContent = `= ${totalCmMecha.toLocaleString('en-US')} cm`;
-            document.getElementById('vela-mecha-costo-cm-display').textContent = formatearColones(costoPorCmMecha);
-
-            const costoPorGramoFrag = (Number(estadoVelas.fraganciaGramos) || 0) > 0
-                ? ((Number(estadoVelas.fraganciaCosto) || 0) / estadoVelas.fraganciaGramos)
-                : 0;
-            document.getElementById('vela-frag-costo-g-display').textContent = formatearColones(costoPorGramoFrag);
-
-            // 2. Recalcular cada modelo y acumular ventas
-            let totalUnidades = 0;
-            let totalMechaCmUsada = 0;
-            let totalIngresos = 0;
-            let totalCostosMateriaPrima = 0; // cera + mecha + fragancia
-            let totalCostosEmpaqueOtros = 0; // recipiente + tarjeta + bolsa + decoracion
-            const consumoPorCera = {};
-
-            const tablaBody = document.getElementById('tabla-ventas-velas-body');
-            const necesitaRenderTabla = tablaBody.children.length !== estadoVelas.modelos.length;
-            if (necesitaRenderTabla) {
-                tablaBody.innerHTML = '';
-            }
-
-            estadoVelas.modelos.forEach(mod => {
-                const { costoPorGramo } = obtenerCostoPorGramoCera(mod.ceraId);
-                const c = calcularCostoModeloVela(mod);
-                const precioVenta = Number(mod.precioVenta) || 0;
-                const gananciaUnd = precioVenta - c.totalUnidad;
-                const margenPct = precioVenta > 0 ? ((gananciaUnd / precioVenta) * 100) : 0;
-                const roiPct = c.totalUnidad > 0 ? ((gananciaUnd / c.totalUnidad) * 100) : 0;
-
-                // Actualizar tarjeta de modelo
-                const rateEl = document.getElementById(`vela-sub-cera-rate-${mod.id}`);
-                if (rateEl) rateEl.textContent = `${formatearColones(costoPorGramo)} / g`;
-
-                const cCeraEl = document.getElementById(`vela-costo-cera-${mod.id}`);
-                if (cCeraEl) cCeraEl.textContent = formatearColones(c.costoCera);
-
-                const cMechaEl = document.getElementById(`vela-costo-mecha-${mod.id}`);
-                if (cMechaEl) cMechaEl.textContent = formatearColones(c.costoMecha);
-
-                const cFragEl = document.getElementById(`vela-costo-frag-${mod.id}`);
-                if (cFragEl) cFragEl.textContent = formatearColones(c.costoFragancia);
-
-                const cTotalEl = document.getElementById(`vela-total-costo-${mod.id}`);
-                if (cTotalEl) cTotalEl.textContent = formatearColones(c.totalUnidad);
-
-                const ganEl = document.getElementById(`vela-ganancia-und-${mod.id}`);
-                const marEl = document.getElementById(`vela-margen-und-${mod.id}`);
-                if (ganEl && marEl) {
-                    ganEl.textContent = formatearColones(gananciaUnd);
-                    if (gananciaUnd >= 0) {
-                        ganEl.className = 'text-lg font-extrabold text-emerald-400';
-                        marEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 inline-block mt-0.5';
-                        marEl.textContent = `${margenPct.toFixed(1)}% margen (+${roiPct.toFixed(0)}% ROI)`;
-                    } else {
-                        ganEl.className = 'text-lg font-extrabold text-rose-400';
-                        marEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 inline-block mt-0.5';
-                        marEl.textContent = `Pérdida (${margenPct.toFixed(1)}%)`;
-                    }
-                }
-
-                // Acumular datos de ventas
-                const uds = Number(mod.unidadesVendidas) || 0;
-                const gramosCeraPres = uds * (Number(mod.pesoCeraG) || 0);
-                const cmMechaPres = uds * (Number(mod.largoMechaCm) || 0);
-                const costoTotalPres = uds * c.totalUnidad;
-                const ingresoTotalPres = uds * precioVenta;
-                const gananciaTotalPres = ingresoTotalPres - costoTotalPres;
-
-                totalUnidades += uds;
-                totalMechaCmUsada += cmMechaPres;
-                totalIngresos += ingresoTotalPres;
-                totalCostosMateriaPrima += uds * (c.costoCera + c.costoMecha + c.costoFragancia);
-                totalCostosEmpaqueOtros += uds * (c.costoRecipiente + c.costoTarjeta + c.costoBolsa + c.costoDecoracion);
-
-                if (gramosCeraPres > 0) {
-                    consumoPorCera[c.nombreCera] = (consumoPorCera[c.nombreCera] || 0) + gramosCeraPres;
-                }
-
-                // Actualizar o insertar fila en tabla de ventas
-                const detalleMat = `${gramosCeraPres}g ${c.nombreCera} · ${cmMechaPres}cm mecha`;
-                const subTitulo = `${escapeHtml(mod.tipoRecipiente || 'Sin envase')} | Venta: ${formatearColones(precioVenta)} | Costo: ${formatearColones(c.totalUnidad)}`;
-
-                if (necesitaRenderTabla) {
-                    const tr = document.createElement('tr');
-                    tr.className = 'hover:bg-slate-50/80 smooth-transition';
-                    tr.innerHTML = `
-                        <td class="py-3.5 pr-4">
-                            <p id="vtbl-nombre-${mod.id}" class="font-bold text-slate-800">${escapeHtml(mod.nombre)}</p>
-                            <p id="vtbl-sub-${mod.id}" class="text-xs text-slate-400">${subTitulo}</p>
-                        </td>
-                        <td class="py-3.5 px-3">
-                            <div class="flex items-center justify-center gap-1.5">
-                                <button onclick="cambiarUnidadesVendidasVela('${mod.id}', -1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer select-none">-</button>
-                                <input type="number" id="vtbl-input-uds-${mod.id}" value="${uds}" min="0" step="1"
-                                    class="w-16 text-center font-bold text-slate-900 bg-white border border-slate-300 rounded-lg py-1.5 focus:outline-none focus:border-amber-600"
-                                    oninput="actualizarModeloVela('${mod.id}', 'unidadesVendidas', this.value)">
-                                <button onclick="cambiarUnidadesVendidasVela('${mod.id}', 1)" class="w-8 h-8 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold flex items-center justify-center cursor-pointer select-none">+</button>
-                            </div>
-                        </td>
-                        <td id="vtbl-mat-${mod.id}" class="py-3.5 px-3 text-right text-xs font-medium text-slate-600">${detalleMat}</td>
-                        <td id="vtbl-costo-${mod.id}" class="py-3.5 px-3 text-right font-medium text-rose-600">${formatearColones(costoTotalPres)}</td>
-                        <td id="vtbl-ingreso-${mod.id}" class="py-3.5 px-3 text-right font-semibold text-slate-800">${formatearColones(ingresoTotalPres)}</td>
-                        <td id="vtbl-ganancia-${mod.id}" class="py-3.5 pl-3 text-right font-extrabold ${gananciaTotalPres >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatearColones(gananciaTotalPres)}</td>
-                    `;
-                    tablaBody.appendChild(tr);
-                } else {
-                    document.getElementById(`vtbl-nombre-${mod.id}`).textContent = mod.nombre;
-                    document.getElementById(`vtbl-sub-${mod.id}`).textContent = `${mod.tipoRecipiente || 'Sin envase'} | Venta: ${formatearColones(precioVenta)} | Costo: ${formatearColones(c.totalUnidad)}`;
-                    const inpUds = document.getElementById(`vtbl-input-uds-${mod.id}`);
-                    if (document.activeElement !== inpUds) inpUds.value = uds;
-                    document.getElementById(`vtbl-mat-${mod.id}`).textContent = detalleMat;
-                    document.getElementById(`vtbl-costo-${mod.id}`).textContent = formatearColones(costoTotalPres);
-                    document.getElementById(`vtbl-ingreso-${mod.id}`).textContent = formatearColones(ingresoTotalPres);
-                    const ganTd = document.getElementById(`vtbl-ganancia-${mod.id}`);
-                    ganTd.textContent = formatearColones(gananciaTotalPres);
-                    ganTd.className = `py-3.5 pl-3 text-right font-extrabold ${gananciaTotalPres >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
-                }
-            });
-
-            // Actualizar resumen de insumos y KPIs de Velas
-            const resumenCerasEl = document.getElementById('velas-resumen-ceras-consumo');
-            const entradasCeras = Object.entries(consumoPorCera);
-            if (entradasCeras.length > 0) {
-                resumenCerasEl.innerHTML = entradasCeras.map(([nombre, gr]) =>
-                    `<span class="bg-white px-2.5 py-1 rounded-lg border border-amber-200/80 shadow-2xs">🕯️ <strong>${escapeHtml(nombre)}:</strong> ${gr.toLocaleString('en-US')} g (${(gr / 1000).toFixed(2)} kg)</span>`
-                ).join('');
-            } else {
-                resumenCerasEl.innerHTML = `<span class="text-slate-500">Agrega unidades vendidas para calcular el peso de cera necesario.</span>`;
-            }
-
-            document.getElementById('velas-total-mecha-usada').textContent =
-                `${totalMechaCmUsada.toLocaleString('en-US')} cm (${(totalMechaCmUsada / 100).toFixed(2)} m)`;
-            document.getElementById('velas-total-unidades').textContent = `${totalUnidades} uds`;
-
-            const costoTotalGlobal = totalCostosMateriaPrima + totalCostosEmpaqueOtros;
-            const gananciaGlobal = totalIngresos - costoTotalGlobal;
-            const margenGlobal = totalIngresos > 0 ? ((gananciaGlobal / totalIngresos) * 100) : 0;
-            const roiGlobal = costoTotalGlobal > 0 ? ((gananciaGlobal / costoTotalGlobal) * 100) : 0;
-
-            document.getElementById('velas-kpi-ingresos').textContent = formatearColones(totalIngresos);
-            document.getElementById('velas-kpi-costos').textContent = formatearColones(costoTotalGlobal);
-            document.getElementById('velas-kpi-desglose').textContent =
-                `Cera/Mecha/Aroma: ${formatearColones(totalCostosMateriaPrima)} | Envase/Empaque: ${formatearColones(totalCostosEmpaqueOtros)}`;
-            document.getElementById('velas-kpi-ganancia').textContent = formatearColones(gananciaGlobal);
-            document.getElementById('velas-kpi-margen').textContent = `${margenGlobal.toFixed(1)}%`;
-            document.getElementById('velas-kpi-roi').textContent = `${roiGlobal.toFixed(0)}%`;
-
-            if (totalIngresos > 0) {
-                const pctCosto = Math.min(100, Math.max(0, (costoTotalGlobal / totalIngresos) * 100));
-                const pctGan = Math.max(0, 100 - pctCosto);
-                document.getElementById('velas-barra-costo').style.width = `${pctCosto}%`;
-                document.getElementById('velas-barra-ganancia').style.width = `${pctGan}%`;
-                document.getElementById('velas-barra-label').textContent = `${pctCosto.toFixed(1)}% Costo / ${pctGan.toFixed(1)}% Ganancia`;
-            } else {
-                document.getElementById('velas-barra-costo').style.width = '0%';
-                document.getElementById('velas-barra-ganancia').style.width = '0%';
-                document.getElementById('velas-barra-label').textContent = '0% Costo / 0% Ganancia';
-            }
-        }
-
-        // =========================================================================
-        // LÓGICA DE ESENCIAS Y PERFUMES
-        // =========================================================================
-// ... existing code ...
-        // Copiar resumen formateado al portapapeles (compatible con iframes usando execCommand)
-        function copiarResumenWhatsApp() {
-            let texto = '';
-
-            if (pestanaActiva === 'velas') {
-                texto = `🕯️ *RESUMEN DE COSTOS Y GANANCIAS - VELAS ARTESANALES*\n\n`;
-                let totalIngresos = 0;
-                let totalCostos = 0;
-
-                estadoVelas.modelos.forEach(m => {
-                    const c = calcularCostoModeloVela(m);
-                    const ganUnd = (Number(m.precioVenta) || 0) - c.totalUnidad;
-                    const uds = Number(m.unidadesVendidas) || 0;
-                    totalIngresos += uds * (Number(m.precioVenta) || 0);
-                    totalCostos += uds * c.totalUnidad;
-
-                    texto += `• *${m.nombre}* (${c.nombreCera} ${m.pesoCeraG}g, ${m.tipoRecipiente})\n`;
-                    texto += `  Costo und: ${formatearColones(c.totalUnidad)} | Venta: ${formatearColones(m.precioVenta)} | Ganancia und: ${formatearColones(ganUnd)}\n`;
-                    if (uds > 0) {
-                        texto += `  Vendidas: ${uds} uds -> Ganancia: ${formatearColones(uds * ganUnd)}\n`;
-                    }
-                });
-
-                const gananciaTotal = totalIngresos - totalCostos;
-                texto += `\n💰 *PROYECCIÓN DE VENTAS (VELAS):*\n`;
-                texto += `• Ingresos Totales: ${formatearColones(totalIngresos)}\n`;
-                texto += `• Costos Totales: ${formatearColones(totalCostos)}\n`;
-                texto += `• *Ganancia Neta Total: ${formatearColones(gananciaTotal)}*`;
-            } else {
-                const costoPorMl = estado.baseMl > 0 ? (estado.baseCosto / estado.baseMl) : 0;
-                texto = `📊 *RESUMEN DE COSTOS Y GANANCIAS - ESENCIAS*\n\n`;
-                texto += `💧 *Esencia Base:* ${estado.baseMl} ml | Costo: ${formatearColones(estado.baseCosto)} (${formatearColones(costoPorMl)}/ml)\n\n`;
-                texto += `🧴 *PRESENTACIONES:*\n`;
-
-                let totalIngresos = 0;
-                let totalCostos = 0;
-
-                estado.presentaciones.forEach(p => {
-                    const costoUnd = (p.esenciaMl * costoPorMl) + (Number(p.costoEnvase) || 0) + (Number(p.costoExtra) || 0);
-                    const ganUnd = (Number(p.precioVenta) || 0) - costoUnd;
-                    const uds = Number(p.unidadesVendidas) || 0;
-                    totalIngresos += uds * (Number(p.precioVenta) || 0);
-                    totalCostos += uds * costoUnd;
-
-                    texto += `• *${p.nombre}* (${p.esenciaMl} ml)\n`;
-                    texto += `  Costo und: ${formatearColones(costoUnd)} | Venta: ${formatearColones(p.precioVenta)} | Ganancia und: ${formatearColones(ganUnd)}\n`;
-                    if (uds > 0) {
-                        texto += `  Vendidas: ${uds} uds -> Ganancia: ${formatearColones(uds * ganUnd)}\n`;
-                    }
-                });
-
-                const gananciaTotal = totalIngresos - totalCostos;
-                texto += `\n💰 *PROYECCIÓN DE VENTAS:*\n`;
-                texto += `• Ingresos Totales: ${formatearColones(totalIngresos)}\n`;
-                texto += `• Costos Totales: ${formatearColones(totalCostos)}\n`;
-                texto += `• *Ganancia Neta Total: ${formatearColones(gananciaTotal)}*`;
-            }
-
-            const textarea = document.createElement('textarea');
-            textarea.value = texto;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                mostrarToast('Resumen copiado listo para pegar en WhatsApp');
-            } catch (err) {
-                mostrarToast('No se pudo copiar el texto');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        // Inicialización al cargar la página
-        window.onload = function () {
-            // Inicializar Velas
-            cargarInputsBaseVelas();
-            renderizarTablaCeras();
-            renderizarModelosVelas();
-            recalcularTodoVelas();
-
-            // Inicializar Esencias
-            document.getElementById('base-ml').value = estado.baseMl;
-            document.getElementById('base-costo').value = estado.baseCosto;
-            renderizarPresentaciones();
-            recalcularTodo();
-        };
-    </script>
+      });
+
+      const baseMl = numVal(appData.esencias.baseMl);
+      const frascosEquiv = baseMl > 0 ? totalMlUsados / baseMl : 0;
+
+      document.getElementById('esencia-total-ml').textContent = `${totalMlUsados.toLocaleString('en-US')} ml`;
+      document.getElementById('esencia-total-frascos').textContent = `${frascosEquiv.toFixed(2)} frascos`;
+      document.getElementById('esencia-frasco-ref').textContent = baseMl;
+      document.getElementById('esencia-total-uds').textContent = `${totalUds} uds`;
+
+      const ganGlobal = totalIngresos - totalCostos;
+      const margenGlobal = totalIngresos > 0 ? (ganGlobal / totalIngresos) * 100 : 0;
+      const roiGlobal = totalCostos > 0 ? (ganGlobal / totalCostos) * 100 : 0;
+
+      document.getElementById('ekpi-ingresos').textContent = fmtCRC(totalIngresos);
+      document.getElementById('ekpi-costos').textContent = fmtCRC(totalCostos);
+      document.getElementById('ekpi-ganancia').textContent = fmtCRC(ganGlobal);
+      document.getElementById('ekpi-margen').textContent = `${margenGlobal.toFixed(1)}%`;
+      document.getElementById('ekpi-roi').textContent = `Retorno (ROI): ${roiGlobal.toFixed(0)}%`;
+    }
+
+    // =========================================================================
+    // MODAL RESTAURAR Y COPIAR RESUMEN WHATSAPP
+    // =========================================================================
+    function abrirModalRestaurar() {
+      document.getElementById('modal-restaurar').classList.remove('hidden');
+    }
+
+    function cerrarModalRestaurar() {
+      document.getElementById('modal-restaurar').classList.add('hidden');
+    }
+
+    function confirmarRestaurar() {
+      const tabActual = appData.pestanaActiva;
+      appData = clonar(DEFAULT_DATA);
+      appData.pestanaActiva = tabActual;
+      guardarDatos();
+      inicializarUI();
+      cerrarModalRestaurar();
+      mostrarToast('Valores por defecto restaurados correctamente');
+    }
+
+    function copiarResumenWhatsApp() {
+      let texto = '';
+      if (appData.pestanaActiva === 'velas') {
+        texto = `🕯️ *RESUMEN DE COSTOS Y GANANCIAS - CANDELAS / VELAS*\n\n`;
+        let ing = 0;
+        let cost = 0;
+        appData.velas.modelos.forEach(m => {
+          const c = calcularCostosModeloVela(m);
+          const precio = numVal(m.precioVenta);
+          const gan = precio - c.costoTotalUnidad;
+          const uds = numVal(m.unidadesVendidas);
+          ing += uds * precio;
+          cost += uds * c.costoTotalUnidad;
+          texto += `• *${m.nombre}* (${c.ceraNombre} ${numVal(m.pesoCeraG)}g, ${m.tipoRecipiente})\n`;
+          texto += `  Costo: ${fmtCRC(c.costoTotalUnidad)} | Venta: ${fmtCRC(precio)} | Ganancia und: ${fmtCRC(gan)}\n`;
+          if (uds > 0) {
+            texto += `  Vendidas: ${uds} uds -> Ganancia: ${fmtCRC(uds * gan)}\n`;
+          }
+        });
+        texto += `\n💰 *TOTALES VELAS:*\n`;
+        texto += `• Ingresos: ${fmtCRC(ing)}\n`;
+        texto += `• Costos: ${fmtCRC(cost)}\n`;
+        texto += `• *Ganancia Neta: ${fmtCRC(ing - cost)}*`;
+      } else {
+        const rate = tasaBaseEsencia();
+        texto = `💧 *RESUMEN DE COSTOS Y GANANCIAS - ESENCIAS*\n\n`;
+        texto += `Base: ${numVal(appData.esencias.baseMl)} ml a ${fmtCRC(numVal(appData.esencias.baseCosto))} (${fmtCRC(rate)}/ml)\n\n`;
+        let ing = 0;
+        let cost = 0;
+        appData.esencias.presentaciones.forEach(p => {
+          const c = calcularCostosPresentacionEsencia(p);
+          const precio = numVal(p.precioVenta);
+          const gan = precio - c.costoTotalUnidad;
+          const uds = numVal(p.unidadesVendidas);
+          ing += uds * precio;
+          cost += uds * c.costoTotalUnidad;
+          texto += `• *${p.nombre}* (${numVal(p.esenciaMl)} ml)\n`;
+          texto += `  Costo: ${fmtCRC(c.costoTotalUnidad)} | Venta: ${fmtCRC(precio)} | Ganancia und: ${fmtCRC(gan)}\n`;
+          if (uds > 0) {
+            texto += `  Vendidas: ${uds} uds -> Ganancia: ${fmtCRC(uds * gan)}\n`;
+          }
+        });
+        texto += `\n💰 *TOTALES ESENCIAS:*\n`;
+        texto += `• Ingresos: ${fmtCRC(ing)}\n`;
+        texto += `• Costos: ${fmtCRC(cost)}\n`;
+        texto += `• *Ganancia Neta: ${fmtCRC(ing - cost)}*`;
+      }
+
+      const ta = document.createElement('textarea');
+      ta.value = texto;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        mostrarToast('Resumen copiado al portapapeles para WhatsApp');
+      } catch (e) {
+        mostrarToast('No se pudo copiar el resumen');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN COMPLETA DE LA INTERFAZ
+    // =========================================================================
+    function inicializarUI() {
+      // Cargar inputs base de Velas
+      document.getElementById('inp-mecha-metros').value = numVal(appData.velas.mechaMetros);
+      document.getElementById('inp-mecha-costo').value = numVal(appData.velas.mechaCosto);
+      document.getElementById('inp-vfrag-ml').value = numVal(appData.velas.fraganciaMl);
+      document.getElementById('inp-vfrag-costo').value = numVal(appData.velas.fraganciaCosto);
+
+      renderizarTablaCeras();
+      renderizarModelosVelas();
+      renderizarTablaVentasVelas();
+      recalcularVelas();
+
+      // Cargar inputs base de Esencias
+      document.getElementById('inp-ebase-ml').value = numVal(appData.esencias.baseMl);
+      document.getElementById('inp-ebase-costo').value = numVal(appData.esencias.baseCosto);
+
+      renderizarPresentacionesEsencias();
+      renderizarTablaVentasEsencias();
+      recalcularEsencias();
+
+      // Mostrar pestaña activa
+      seleccionarPestana(appData.pestanaActiva || 'velas');
+    }
+
+    document.addEventListener('DOMContentLoaded', inicializarUI);
+  </script>
 </body>
 </html>
