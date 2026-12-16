@@ -46,7 +46,28 @@ let purchaseOrders = [];
 let currentPO = null;
 let poLines = [];
 let currentEditingInvoice = null;
+let savedInvoiceForPreview = null;
+let inventoryExistenceReportRows = [];
+let soldProductsReportRows = [];
 const LOW_STOCK_THRESHOLD = 5;
+const PUBLIC_INVOICE_PAGE_URL = 'https://wil1979.github.io/esentia-factura/ver-factura.html';
+
+// Carga bajo demanda: evita descargar librerías pesadas que solo se usan al escanear o exportar.
+const externalScriptPromises = new Map();
+function loadExternalScript(url, globalName) {
+    if (globalName && typeof window[globalName] !== 'undefined') return Promise.resolve(window[globalName]);
+    if (externalScriptPromises.has(url)) return externalScriptPromises.get(url);
+    const promise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = url;
+        script.async = true;
+        script.onload = () => resolve(globalName ? window[globalName] : true);
+        script.onerror = () => reject(new Error(`No se pudo cargar ${url}`));
+        document.head.appendChild(script);
+    });
+    externalScriptPromises.set(url, promise);
+    return promise;
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('currentDate').textContent = new Date().toLocaleDateString('es-CR');
@@ -783,39 +804,39 @@ async function loadProducts() {
         { url: ProductManager.URLS.LIMPIEZA, catDefault: 'Limpieza' },
         { url: ProductManager.URLS.VELAS, catDefault: 'Velas' }
     ];
-    const errors = [];
-    for (const item of urls) {
-        try {
-            const response = await fetch(item.url);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const data = await response.json();
-            let productsToProcess = [];
-            if (Array.isArray(data)) {
-                productsToProcess = data.map(p => ({ ...p, categoriaDetectada: item.catDefault }));
-            } else {
-                for (const [categoria, items] of Object.entries(data)) {
-                    if (Array.isArray(items)) {
-                        items.forEach(p => { p.categoriaDetectada = categoria; productsToProcess.push(p); });
-                    }
-                }
+    allProducts = [];
+    const results = await Promise.allSettled(urls.map(async item => {
+        const response = await fetch(item.url, { cache: 'default' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        const productsToProcess = [];
+        if (Array.isArray(data)) {
+            data.forEach(p => productsToProcess.push({ ...p, categoriaDetectada: item.catDefault }));
+        } else {
+            for (const [categoria, items] of Object.entries(data || {})) {
+                if (Array.isArray(items)) items.forEach(p => productsToProcess.push({ ...p, categoriaDetectada: categoria }));
             }
-            const mapped = productsToProcess.map(p => {
-                const precioBase = (p.precioOferta && p.precioOferta > 0) ? p.precioOferta : (p.precioOriginal || 0);
-                return {
-                    id: String(p.id),
-                    nombre: p.nombre || p.nombreOriginal || 'Producto sin nombre',
-                    nombreOriginal: p.nombreOriginal || p.nombre || 'Producto sin nombre',
-                    precioBase: parseFloat(precioBase) || 0,
-                    categoria: p.categoriaDetectada || item.catDefault,
-                    variantes: Array.isArray(p.variantes) ? p.variantes : []
-                };
-            });
-            allProducts = allProducts.concat(mapped);
-        } catch (error) {
-            console.error(`❌ Error cargando ${item.catDefault}:`, error);
-            errors.push(item.catDefault);
         }
-    }
+        return productsToProcess.map(p => {
+            const precioBase = (p.precioOferta && p.precioOferta > 0) ? p.precioOferta : (p.precioOriginal || 0);
+            return {
+                id: String(p.id),
+                nombre: p.nombre || p.nombreOriginal || 'Producto sin nombre',
+                nombreOriginal: p.nombreOriginal || p.nombre || 'Producto sin nombre',
+                precioBase: parseFloat(precioBase) || 0,
+                categoria: p.categoriaDetectada || item.catDefault,
+                variantes: Array.isArray(p.variantes) ? p.variantes : []
+            };
+        });
+    }));
+    const errors = [];
+    results.forEach((result, index) => {
+        if (result.status === 'fulfilled') allProducts = allProducts.concat(result.value);
+        else {
+            console.error(`❌ Error cargando ${urls[index].catDefault}:`, result.reason);
+            errors.push(urls[index].catDefault);
+        }
+    });
     const errorBanner = document.getElementById('loadErrorBanner');
     if (errors.length > 0 && errorBanner) {
         errorBanner.style.display = 'block';
@@ -1582,6 +1603,7 @@ async function saveInvoice() {
 
     if (currentEditingInvoice) { await updateExistingInvoice(); return; }
     try {
+        savedInvoiceForPreview = null;
         await db.runTransaction(async (transaction) => {
             const stockGroups = new Map();
             for (const item of cart) {
@@ -1634,6 +1656,7 @@ async function saveInvoice() {
                 consentimientoMora: consentNote || null
             };
             transaction.set(invoiceRef, invoiceData);
+            savedInvoiceForPreview = { ...invoiceData, id: invoiceRef.id, fecha: new Date(), abonos: [] };
             for (const group of stockGroups.values()) {
                 const currentStock = group.stockDoc.exists ? (group.stockDoc.data().cantidad || 0) : 0;
                 const stockData = group.stockDoc.exists ? group.stockDoc.data() : { nombre: group.product.nombre, categoria: group.product.categoria, precioVenta: group.product.precioBase, cantidad: 0, costoUnitario: 0, ultimaCompra: '-' };
@@ -1652,6 +1675,7 @@ async function saveInvoice() {
                 }
             }
         });
+        await showSavedInvoicePreview(savedInvoiceForPreview);
         alert('✅ Factura guardada y stock actualizado');
         cart = []; renderCart();
         document.getElementById('transportCost').value = '';
@@ -1686,6 +1710,11 @@ async function updateExistingInvoice() {
         const allStockIds = new Set([...oldByStock.keys(), ...newByStock.keys()]);
         const shipSave = getShippingTotals();
         const effectiveTransport = requiresShipping ? shipSave.net : 0;
+        const invoiceItems = cart.map(item => {
+            const product = allProducts.find(p => String(p.id) === String(item.id));
+            const stock = getStockForProduct(product);
+            return { ...item, costoUnitario: parseFloat(item.costoUnitario) || parseFloat(stock?.costoUnitario) || 0 };
+        });
         const totalPaid = (original.abonos || []).reduce((sum, a) => sum + (parseFloat(a.monto) || 0), 0);
         await db.runTransaction(async transaction => {
             const stockDocs = new Map();
@@ -1712,7 +1741,7 @@ async function updateExistingInvoice() {
                 clienteProvincia: requiresShipping ? (currentClient.provincia || '') : '',
                 clienteCanton: requiresShipping ? (currentClient.canton || '') : '',
                 clienteDistrito: requiresShipping ? (currentClient.distrito || '') : '',
-                requiereEnvio: requiresShipping, items: cart,
+                requiereEnvio: requiresShipping, items: invoiceItems,
                 subtotal: currentSubtotal, impuesto: currentIva,
                 transporte: effectiveTransport,
                 descuentoEnvio: requiresShipping ? shipSave.discount : 0,
@@ -2115,6 +2144,8 @@ async function loadReports() {
             const date = reportDateValue(order.fecha || order.ultimaActualizacion);
             return `<tr><td>${date ? date.toLocaleDateString('es-CR') : '-'}</td><td>${order.numero || 'S/N'}</td><td>${order.proveedor || '-'}</td><td>${(order.lineas || []).length}</td><td>₡${formatMoney(order.total || 0)}</td></tr>`;
         }).join('') : '<tr><td colspan="5" class="report-empty">No hay compras aprobadas en el período seleccionado.</td></tr>';
+        await loadInventoryExistenceReport();
+        await loadSoldProductsReport(startValue, endValue);
         if (status) status.textContent = `Período: ${startValue} al ${endValue}. Actualizado correctamente.`;
     } catch (error) {
         console.error('Error cargando reportes:', error);
@@ -2122,6 +2153,182 @@ async function loadReports() {
         salesBody.innerHTML = '<tr><td colspan="8" class="report-empty">Error al cargar el reporte.</td></tr>';
         purchasesBody.innerHTML = '<tr><td colspan="5" class="report-empty">Error al cargar el reporte.</td></tr>';
     }
+}
+
+function getReportUnitCost(item) {
+    const directCost = parseFloat(item?.costoUnitario) || 0;
+    if (directCost > 0) return directCost;
+    const product = allProducts.find(p => String(p.id) === String(item?.id));
+    return parseFloat(getStockForProduct(product)?.costoUnitario) || 0;
+}
+
+function renderInventoryExistenceReport(rows = inventoryExistenceReportRows, search = '') {
+    const body = document.getElementById('inventoryReportBody');
+    if (!body) return;
+    const q = String(search || '').trim().toLowerCase();
+    const filtered = rows.filter(row => !q || row.producto.toLowerCase().includes(q) || row.categoria.toLowerCase().includes(q));
+    body.innerHTML = filtered.length ? filtered.map(row => `
+        <tr><td>${row.producto}</td><td>${row.categoria}</td><td class="stock-cell ok">${row.existencia}</td>
+        <td>₡${formatMoney(row.costoCompraUnitario)}</td><td>₡${formatMoney(row.precioVentaUnitario)}</td>
+        <td>₡${formatMoney(row.valorCosto)}</td><td>₡${formatMoney(row.valorVenta)}</td></tr>`).join('')
+        : '<tr><td colspan="7" class="report-empty">No hay existencias mayores o iguales a 1.</td></tr>';
+    const status = document.getElementById('inventoryReportStatus');
+    if (status) status.textContent = `${filtered.length} producto(s) disponible(s)`;
+}
+
+async function loadInventoryExistenceReport() {
+    const body = document.getElementById('inventoryReportBody');
+    if (!body) return;
+    try {
+        inventoryExistenceReportRows = allProducts.map(product => {
+            const stock = getStockForProduct(product);
+            const existencia = Math.max(0, parseInt(stock?.cantidad) || 0);
+            const costo = Math.max(0, parseFloat(stock?.costoUnitario) || 0);
+            const venta = getProductSalePrice(product);
+            return {
+                producto: buildProductDescription(product.nombre, product.nombreOriginal),
+                categoria: product.categoria || 'General',
+                existencia,
+                costoCompraUnitario: costo,
+                precioVentaUnitario: venta,
+                valorCosto: existencia * costo,
+                valorVenta: existencia * venta
+            };
+        }).filter(row => row.existencia >= 1).sort((a, b) => a.producto.localeCompare(b.producto, 'es'));
+        renderInventoryExistenceReport(inventoryExistenceReportRows, document.getElementById('inventoryReportSearch')?.value || '');
+    } catch (error) {
+        console.error('Error cargando existencias:', error);
+        body.innerHTML = '<tr><td colspan="7" class="report-empty">No se pudo cargar el reporte de existencias.</td></tr>';
+    }
+}
+
+function filterInventoryExistenceReport(query) {
+    renderInventoryExistenceReport(inventoryExistenceReportRows, query);
+}
+
+function initSoldProductDates() {
+    const start = document.getElementById('soldStartDate');
+    const end = document.getElementById('soldEndDate');
+    if (!start || !end) return;
+    const mainStart = document.getElementById('reportStartDate')?.value;
+    const mainEnd = document.getElementById('reportEndDate')?.value;
+    if (!start.value) start.value = mainStart || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
+    if (!end.value) end.value = mainEnd || reportDateKey(new Date());
+}
+
+function renderSoldProductsReport(rows = soldProductsReportRows, search = '') {
+    const body = document.getElementById('soldProductsReportBody');
+    if (!body) return;
+    const q = String(search || '').trim().toLowerCase();
+    const filtered = rows.filter(row => !q || row.producto.toLowerCase().includes(q));
+    body.innerHTML = filtered.length ? filtered.map(row => `
+        <tr><td>${row.producto}</td><td>${row.unidades}</td><td>₡${formatMoney(row.costoCompraUnitario)}</td>
+        <td>₡${formatMoney(row.costoCompraTotal)}</td><td>₡${formatMoney(row.ventaTotal)}</td>
+        <td class="${row.gananciaNeta >= 0 ? 'report-positive' : 'report-negative'}">₡${formatMoney(row.gananciaNeta)}</td>
+        <td>${row.ventaTotal > 0 ? ((row.gananciaNeta / row.ventaTotal) * 100).toFixed(2) : '0.00'}%</td></tr>`).join('')
+        : '<tr><td colspan="7" class="report-empty">No hay productos vendidos en el período seleccionado.</td></tr>';
+}
+
+function getInvoicePaymentStatus(invoice) {
+    const total = Math.max(0, parseFloat(invoice?.total) || 0);
+    const paid = Math.min(total, getInvoicePaidAmount(invoice));
+    if (total > 0 && paid >= total - 0.01) return 'paid';
+    if (paid > 0) return 'partial';
+    return 'pending';
+}
+
+async function loadSoldProductsReport(startValue = '', endValue = '') {
+    const body = document.getElementById('soldProductsReportBody');
+    if (!body) return;
+    initSoldProductDates();
+    startValue = startValue || document.getElementById('soldStartDate')?.value;
+    endValue = endValue || document.getElementById('soldEndDate')?.value;
+    const paymentStatus = document.getElementById('soldPaymentStatus')?.value || 'all';
+    if (!startValue || !endValue || startValue > endValue) {
+        body.innerHTML = '<tr><td colspan="7" class="report-empty">Seleccione un rango de fechas válido.</td></tr>';
+        return;
+    }
+    const status = document.getElementById('soldProductsReportStatus');
+    if (status) status.textContent = 'Cargando ventas...';
+    body.innerHTML = '<tr><td colspan="7" class="report-empty">Cargando...</td></tr>';
+    try {
+        const snapshot = await db.collection('facturas').get();
+        const grouped = new Map();
+        snapshot.forEach(doc => {
+            const invoice = { id: doc.id, ...doc.data() };
+            const dateKey = reportDateKey(invoice.fecha);
+            if (!dateKey || dateKey < startValue || dateKey > endValue) return;
+            if (paymentStatus !== 'all' && getInvoicePaymentStatus(invoice) !== paymentStatus) return;
+            (invoice.items || []).forEach(item => {
+                const key = String(item.id || item.nombre || 'producto').trim();
+                const quantity = parseFloat(item.cantidad) || 0;
+                const saleUnit = parseFloat(item.precioFinalUnitario) || parseFloat(item.precioUnitario) || 0;
+                const costUnit = getReportUnitCost(item);
+                if (!grouped.has(key)) grouped.set(key, { producto: getItemDescription(item), unidades: 0, costoCompraTotal: 0, ventaTotal: 0 });
+                const row = grouped.get(key);
+                row.unidades += quantity;
+                row.costoCompraTotal += quantity * costUnit;
+                row.ventaTotal += quantity * saleUnit;
+                row.costoCompraUnitario = row.unidades > 0 ? row.costoCompraTotal / row.unidades : 0;
+            });
+        });
+        soldProductsReportRows = Array.from(grouped.values()).map(row => ({ ...row, gananciaNeta: row.ventaTotal - row.costoCompraTotal }))
+            .sort((a, b) => a.producto.localeCompare(b.producto, 'es'));
+        renderSoldProductsReport(soldProductsReportRows, document.getElementById('soldProductSearch')?.value || '');
+        if (status) status.textContent = `${soldProductsReportRows.length} producto(s) vendido(s) del ${startValue} al ${endValue} (${paymentStatus === 'all' ? 'todas las ventas' : paymentStatus}).`;
+    } catch (error) {
+        console.error('Error cargando productos vendidos:', error);
+        if (status) status.textContent = 'Error al cargar productos vendidos.';
+        body.innerHTML = '<tr><td colspan="7" class="report-empty">No se pudo cargar el reporte.</td></tr>';
+    }
+}
+
+function filterSoldProductsReport(query) {
+    const search = query === undefined ? (document.getElementById('soldProductSearch')?.value || '') : query;
+    renderSoldProductsReport(soldProductsReportRows, search);
+}
+
+async function exportRowsToExcel(rows, fileName, sheetName) {
+    if (!rows || !rows.length) { alert('No hay datos para exportar.'); return; }
+    try { await loadExternalScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'XLSX'); }
+    catch (error) { alert('No se pudo cargar el exportador de Excel. Revise su conexión a Internet.'); return; }
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName || 'Reporte');
+    XLSX.writeFile(workbook, fileName);
+}
+
+function exportInventoryExistenceExcel() {
+    const rows = inventoryExistenceReportRows.filter(row => row.existencia >= 1).map(row => ({
+        Producto: row.producto,
+        Categoría: row.categoria,
+        Existencia: row.existencia,
+        'Costo compra unitario': row.costoCompraUnitario,
+        'Precio venta unitario': row.precioVentaUnitario,
+        'Valor inventario a costo': row.valorCosto,
+        'Valor inventario a venta': row.valorVenta
+    }));
+    exportRowsToExcel(rows, `existencias-inventario-${reportDateKey(new Date())}.xlsx`, 'Existencias');
+}
+
+function exportSoldProductsExcel() {
+    const start = document.getElementById('soldStartDate')?.value || 'inicio';
+    const end = document.getElementById('soldEndDate')?.value || 'fin';
+    const rows = soldProductsReportRows.map(row => ({
+        Producto: row.producto,
+        Unidades: row.unidades,
+        'Costo compra unitario': row.costoCompraUnitario,
+        'Costo compra total': row.costoCompraTotal,
+        'Venta total': row.ventaTotal,
+        'Ganancia neta': row.gananciaNeta,
+        'Margen %': row.ventaTotal > 0 ? (row.gananciaNeta / row.ventaTotal) * 100 : 0
+    }));
+    exportRowsToExcel(rows, `productos-vendidos-${start}-a-${end}.xlsx`, 'Productos vendidos');
+}
+
+function openInventoryExistenceReport() {
+    switchView('reports');
+    setTimeout(() => document.getElementById('inventoryExistenceReportCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
 }
 
 // ==========================================
@@ -2507,10 +2714,10 @@ async function openInvoiceDetailModal(invoiceId) {
                 document.getElementById('detailPaymentsTable').innerHTML = '<tr><td colspan="4" style="padding: 20px; text-align: center; color: var(--text-light);">Sin pagos registrados</td></tr>';
             }
             document.getElementById('detailTotalPaid').textContent = `₡${formatMoney(totalAbonado)}`;
-            document.getElementById('detailBalance').textContent = `₡${formatMoney(saldoPendiente)}`;
 
-            // ✅ Mora usando la FECHA de la factura
+            // ✅ Mora usando la FECHA de la factura; el saldo visible incluye el recargo vigente.
             const interest = calculateMoratoryInterest(saldoPendiente, factura.fecha);
+            document.getElementById('detailBalance').textContent = `₡${formatMoney(interest.totalConInteres)}`;
             const progDateStr = interest.fechaProximoPago.toLocaleDateString('es-CR');
             const maxDateStr = interest.fechaMaximaPago.toLocaleDateString('es-CR');
             const interestBox = document.getElementById('detailInterestBox');
@@ -2616,7 +2823,77 @@ function printHistoricalInvoice() {
     if (currentDetailInvoice) printTicketFromInvoice(currentDetailInvoice);
 }
 
-function printTicketFromInvoice(invoice) {
+function loadQrCodeLibrary() {
+    if (typeof QRCode !== 'undefined') return Promise.resolve();
+    return loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', 'QRCode');
+}
+
+async function setTicketOnlineQR(invoice) {
+    const wrap = document.getElementById('ticketOnlineQr');
+    const target = document.getElementById('ticketOnlineQrCode');
+    const urlEl = document.getElementById('ticketOnlineQrUrl');
+    const invoiceId = invoice?.id;
+    if (!wrap || !target || !invoiceId) {
+        if (wrap) wrap.style.display = 'none';
+        return false;
+    }
+    const url = `${PUBLIC_INVOICE_PAGE_URL}?id=${encodeURIComponent(invoiceId)}`;
+    try {
+        await loadQrCodeLibrary();
+        target.innerHTML = '';
+        new QRCode(target, { text: url, width: 110, height: 110, correctLevel: QRCode.CorrectLevel.M });
+        if (urlEl) urlEl.textContent = url;
+        wrap.style.display = 'block';
+        return true;
+    } catch (error) {
+        console.warn('No se pudo generar el QR de la factura:', error);
+        wrap.style.display = 'none';
+        return false;
+    }
+}
+
+function buildTicketItemHTML(item) {
+    const qty = parseFloat(item.cantidad) || 0;
+    const originalUnit = parseFloat(item.precioUnitario) || parseFloat(item.precioFinalUnitario) || 0;
+    const finalUnit = parseFloat(item.precioFinalUnitario) || 0;
+    const discount = parseFloat(item.descuentoColones) || 0;
+    const finalLineTotal = finalUnit * qty;
+    const priceInfo = discount > 0
+        ? `<div class="ticket-item-price-detail" style="font-size:9px;line-height:1.25;color:#555;margin-top:2px;">Precio original: ₡${formatMoney(originalUnit)} c/u<br>Descuento: -₡${formatMoney(discount)}<br><strong>Precio final: ₡${formatMoney(finalUnit)} c/u</strong></div>`
+        : `<div class="ticket-item-price-detail" style="font-size:9px;line-height:1.25;color:#555;margin-top:2px;">₡${formatMoney(finalUnit)} c/u</div>`;
+    return `<div class="ticket-item"><div class="ticket-item-desc">${qty} x ${getItemDescription(item)}${priceInfo}</div><div>₡${formatMoney(finalLineTotal)}</div></div>`;
+}
+
+function setTicketDiscountLine(discount) {
+    const line = document.getElementById('ticketDiscountLine');
+    const value = document.getElementById('ticketDiscount');
+    const amount = parseFloat(discount) || 0;
+    if (line) line.style.display = amount > 0 ? 'flex' : 'none';
+    if (value) value.textContent = `-₡${formatMoney(amount)}`;
+}
+
+function setTicketPaidLine(paid, visible = false) {
+    const line = document.getElementById('ticketPaidLine');
+    const value = document.getElementById('ticketPaid');
+    if (line) line.style.display = visible ? 'flex' : 'none';
+    if (value) value.textContent = `₡${formatMoney(paid)}`;
+}
+
+function setTicketShippingLines(gross, discount, net) {
+    const grossAmount = parseFloat(gross) || 0;
+    const discountAmount = parseFloat(discount) || 0;
+    const netAmount = parseFloat(net) || Math.max(0, grossAmount - discountAmount);
+    const transportLine = document.getElementById('ticketTransportLine');
+    const transportValue = document.getElementById('ticketTransport');
+    const discountLine = document.getElementById('ticketShippingDiscountLine');
+    const discountValue = document.getElementById('ticketShippingDiscount');
+    if (transportLine) transportLine.style.display = grossAmount > 0 ? 'flex' : 'none';
+    if (transportValue) transportValue.textContent = `₡${formatMoney(netAmount)}`;
+    if (discountLine) discountLine.style.display = discountAmount > 0 ? 'flex' : 'none';
+    if (discountValue) discountValue.textContent = `-₡${formatMoney(discountAmount)}`;
+}
+
+async function printTicketFromInvoice(invoice, autoPrint = true) {
     if (!invoice) { alert('No hay factura para imprimir'); return; }
 
     const dateObj = invoice.fecha?.toDate ? invoice.fecha.toDate() : new Date(invoice.fecha || Date.now());
@@ -2625,6 +2902,9 @@ function printTicketFromInvoice(invoice) {
     const totalAbonado = abonos.reduce((sum, a) => sum + (parseFloat(a.monto) || 0), 0);
     const totalFactura = parseFloat(invoice.total) || 0;
     const saldoPendiente = Math.max(0, totalFactura - totalAbonado);
+    const interest = calculateMoratoryInterest(saldoPendiente, invoice.fecha);
+    const saldoConInteres = interest.totalConInteres;
+    const descuentoTotal = getInvoiceDiscountTotal(invoice);
 
     document.getElementById('ticketDate').textContent = dateObj.toLocaleString('es-CR');
     document.getElementById('ticketInvoiceNum').textContent = invoice.numero || 'S/N';
@@ -2643,24 +2923,18 @@ function printTicketFromInvoice(invoice) {
         addressLine.style.display = 'block';
     } else { addressLine.style.display = 'none'; }
 
-    document.getElementById('ticketItems').innerHTML = items.map(item => {
-        let desc = `${item.cantidad} x ${getItemDescription(item)}`;
-        if (item.descuentoColones > 0) desc += ` (-₡${formatMoney(item.descuentoColones)})`;
-        return `<div class="ticket-item"><div class="ticket-item-desc">${desc}</div><div>₡${formatMoney((item.precioFinalUnitario || 0) * (item.cantidad || 0))}</div></div>`;
-    }).join('');
+    document.getElementById('ticketItems').innerHTML = items.map(buildTicketItemHTML).join('');
 
     document.getElementById('ticketSubtotal').textContent = `₡${formatMoney(invoice.subtotal || 0)}`;
     document.getElementById('ticketTax').textContent = `₡${formatMoney(invoice.impuesto || 0)}`;
     document.getElementById('ticketProductsTotal').textContent = `₡${formatMoney((invoice.subtotal || 0) + (invoice.impuesto || 0))}`;
+    setTicketDiscountLine(descuentoTotal);
+    setTicketPaidLine(totalAbonado, totalAbonado > 0);
 
-    const transportLine = document.getElementById('ticketTransportLine');
-    const transportSpan = document.getElementById('ticketTransport');
-    if ((parseFloat(invoice.transporte) || 0) > 0) {
-        transportLine.style.display = 'flex';
-        transportSpan.textContent = (parseFloat(invoice.descuentoEnvio) || 0) > 0
-            ? `₡${formatMoney(invoice.transporte)} (desc. -₡${formatMoney(invoice.descuentoEnvio)})`
-            : `₡${formatMoney(invoice.transporte)}`;
-    } else { transportLine.style.display = 'none'; }
+    const shippingNet = parseFloat(invoice.transporte) || 0;
+    const shippingDiscount = parseFloat(invoice.descuentoEnvio) || 0;
+    // En Firestore transporte se guarda como neto; reconstruimos el bruto para mostrarlo correctamente.
+    setTicketShippingLines(shippingNet + shippingDiscount, shippingDiscount, shippingNet);
 
     document.getElementById('ticketTotal').textContent = `₡${formatMoney(totalFactura)}`;
 
@@ -2677,7 +2951,7 @@ function printTicketFromInvoice(invoice) {
     if (saldoPendiente <= 0) {
         estadoLine.innerHTML = `<div class="ticket-item"><div class="ticket-item-desc">✅ ESTADO: PAGADA</div></div>`;
     } else {
-        estadoLine.innerHTML = `<div class="ticket-item"><div class="ticket-item-desc">⚠️ ESTADO: ${totalAbonado > 0 ? 'PAGO PARCIAL' : 'PENDIENTE'}</div><div>Saldo: ₡${formatMoney(saldoPendiente)}</div></div>`;
+        estadoLine.innerHTML = `<div class="ticket-item"><div class="ticket-item-desc">⚠️ ESTADO: ${totalAbonado > 0 ? 'PAGO PARCIAL' : 'PENDIENTE'}</div><div>Saldo: ₡${formatMoney(saldoConInteres)}</div></div>`;
     }
 
     // 🎯 Línea de FECHA DE PAGO Y MORA (calendario cada 14 días desde 25 nov + 1 día máximo)
@@ -2687,7 +2961,6 @@ function printTicketFromInvoice(invoice) {
         moraLine.id = 'ticketMoraLine';
         if (estadoLine && estadoLine.parentElement) estadoLine.parentElement.insertBefore(moraLine, estadoLine.nextSibling);
     }
-    const interest = calculateMoratoryInterest(saldoPendiente, invoice.fecha);
     const progDateStr = interest.fechaProximoPago.toLocaleDateString('es-CR');
     const maxDateStr = interest.fechaMaximaPago.toLocaleDateString('es-CR');
 
@@ -2702,7 +2975,7 @@ function printTicketFromInvoice(invoice) {
                 <div style="margin-top:4px;border-top:1px dashed #000;padding-top:4px;">
                     <div><strong>⏰ MORA (${interest.diasAtrasoCalendario} días de atraso):</strong></div>
                     <div style="display:flex;justify-content:space-between;"><span>Recargo ${interest.porcentaje}%:</span><span>₡${formatMoney(interest.monto)}</span></div>
-                    <div style="display:flex;justify-content:space-between;font-weight:700;"><span>Total a pagar hoy:</span><span>₡${formatMoney(interest.totalConInteres)}</span></div>
+                    <div style="display:flex;justify-content:space-between;font-weight:700;"><span>Total a cancelar hoy:</span><span>₡${formatMoney(saldoConInteres)}</span></div>
                 </div>` : ''}
             </div>`;
     } else {
@@ -2710,7 +2983,73 @@ function printTicketFromInvoice(invoice) {
         moraLine.innerHTML = '';
     }
 
-    triggerTicketPrint();
+    await setTicketOnlineQR(invoice);
+    if (autoPrint) triggerTicketPrint();
+}
+
+async function showSavedInvoicePreview(invoice) {
+    if (!invoice) return;
+    savedInvoiceForPreview = invoice;
+    try {
+        await printTicketFromInvoice(invoice, false);
+        const source = document.getElementById('ticket-print');
+        const target = document.getElementById('savedInvoicePreviewContent');
+        const modal = document.getElementById('savedInvoicePreviewModal');
+        if (!source || !target || !modal) return;
+        target.innerHTML = '';
+        const clone = source.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.style.display = 'block';
+        clone.style.width = '100%';
+        clone.style.maxWidth = '420px';
+        clone.style.margin = '0 auto';
+        target.appendChild(clone);
+        modal.style.display = 'block';
+        target.scrollTop = 0;
+    } catch (error) {
+        console.error('Error preparando vista previa:', error);
+        alert('La factura se guardó, pero no se pudo preparar la vista previa. Puede abrirla desde el historial.');
+    }
+}
+
+function closeSavedInvoicePreview() {
+    const modal = document.getElementById('savedInvoicePreviewModal');
+    if (modal) modal.style.display = 'none';
+}
+
+function printSavedInvoicePreview() {
+    if (!savedInvoiceForPreview) return;
+    closeSavedInvoicePreview();
+    setTimeout(() => triggerTicketPrint(), 100);
+}
+
+async function downloadSavedInvoicePNG() {
+    if (!savedInvoiceForPreview) return;
+    try {
+        const blob = await generateTicketImageBlob('image/png', 0.92);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `factura-${savedInvoiceForPreview.numero || 'guardada'}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+    } catch (error) {
+        console.error('Error creando PNG:', error);
+        alert('No se pudo generar el PNG.');
+    }
+}
+
+function sendSavedInvoiceWhatsApp() {
+    if (!savedInvoiceForPreview) return;
+    const phone = normalizePhone(savedInvoiceForPreview.clienteTelefono || '');
+    if (!phone) {
+        alert('La factura se guardó, pero el cliente no tiene teléfono registrado.');
+        return;
+    }
+    const { message } = buildWhatsAppMessage(savedInvoiceForPreview, 'invoice');
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
 }
 
 function closeInvoiceDetailModal() {
@@ -2731,9 +3070,10 @@ function openPaymentModalFromDetail() {
 // ==========================================
 // ESCÁNER
 // ==========================================
-function openScanner() {
+async function openScanner() {
     document.getElementById('scannerModal').classList.add('active');
-    if (typeof Html5Qrcode === 'undefined') { alert('El escáner no está disponible.'); closeScanner(); return; }
+    try { await loadExternalScript('https://unpkg.com/html5-qrcode', 'Html5Qrcode'); }
+    catch (error) { alert('El escáner no está disponible. Revise su conexión a Internet.'); closeScanner(); return; }
     if (!html5QrcodeScanner) html5QrcodeScanner = new Html5Qrcode("reader");
     const config = { fps: 10, qrbox: { width: 250, height: 150 }, aspectRatio: 1.0 };
     html5QrcodeScanner.start({ facingMode: "environment" }, config, onScanSuccess, onScanFailure)
@@ -2778,23 +3118,18 @@ function printTicket() {
     const addressSpan = document.getElementById('ticketAddress');
     if (requiresShipping && currentClient.direccion) { addressSpan.textContent = [currentClient.direccion, currentClient.distrito, currentClient.canton, currentClient.provincia].filter(Boolean).join(', '); addressLine.style.display = 'block'; }
     else { addressLine.style.display = 'none'; }
-    document.getElementById('ticketItems').innerHTML = cart.map(item => {
-        let desc = `${item.cantidad} x ${getItemDescription(item)}`;
-        if (item.descuentoColones > 0) desc += ` (-₡${formatMoney(item.descuentoColones)})`;
-        return `<div class="ticket-item"><div class="ticket-item-desc">${desc}</div><div>₡${formatMoney(item.precioFinalUnitario * item.cantidad)}</div></div>`;
-    }).join('');
+    document.getElementById('ticketItems').innerHTML = cart.map(buildTicketItemHTML).join('');
     document.getElementById('ticketSubtotal').textContent = `₡${formatMoney(currentSubtotal)}`;
     document.getElementById('ticketTax').textContent = `₡${formatMoney(currentIva)}`;
     document.getElementById('ticketProductsTotal').textContent = `₡${formatMoney(currentSubtotal + currentIva)}`;
     const shipTicket = getShippingTotals();
-    if (shipTicket.gross > 0) {
-        document.getElementById('ticketTransportLine').style.display = 'flex';
-        document.getElementById('ticketTransport').textContent = shipTicket.discount > 0 ? `₡${formatMoney(shipTicket.net)} (desc. -₡${formatMoney(shipTicket.discount)})` : `₡${formatMoney(shipTicket.net)}`;
-    } else { document.getElementById('ticketTransportLine').style.display = 'none'; }
+    setTicketShippingLines(shipTicket.gross, shipTicket.discount, shipTicket.net);
     document.getElementById('ticketTotal').textContent = `₡${formatMoney(currentTotal)}`;
     // En venta al contado no hay mora (factura recién creada)
     const estadoLine = document.getElementById('ticketEstadoLine');
     if (estadoLine) estadoLine.style.display = 'none';
+    const onlineQr = document.getElementById('ticketOnlineQr');
+    if (onlineQr) onlineQr.style.display = 'none';
 
     let moraLine = document.getElementById('ticketMoraLine');
     if (!moraLine) {
@@ -2818,61 +3153,73 @@ function printTicket() {
 // ==========================================
 // MENSAJES WHATSAPP UNIFICADOS
 // ==========================================
+function getInvoiceDiscountTotal(invoice) {
+    return (invoice?.items || []).reduce((sum, item) => {
+        const discount = parseFloat(item.descuentoColones) || 0;
+        return sum + discount;
+    }, 0);
+}
+
+function getInvoicePaymentSummary(invoice) {
+    const abonos = Array.isArray(invoice?.abonos) ? invoice.abonos : [];
+    const totalAbonado = abonos.reduce((sum, a) => sum + (parseFloat(a.monto) || 0), 0);
+    const totalFactura = parseFloat(invoice?.total) || 0;
+    const saldoBase = Math.max(0, totalFactura - totalAbonado);
+    const interest = calculateMoratoryInterest(saldoBase, invoice?.fecha);
+    return { abonos, totalAbonado, totalFactura, saldoBase, interest, totalConInteres: interest.totalConInteres };
+}
+
 function buildWhatsAppMessage(invoice, type = 'invoice') {
     const clientName = invoice.clienteNombre || 'Cliente';
     const numero = invoice.numero || 'S/N';
     const dateObj = invoice.fecha?.toDate ? invoice.fecha.toDate() : new Date(invoice.fecha || Date.now());
     const fechaStr = dateObj.toLocaleDateString('es-CR');
-    const totalFactura = parseFloat(invoice.total) || 0;
-    const abonos = invoice.abonos || [];
-    const totalAbonado = abonos.reduce((sum, a) => sum + (parseFloat(a.monto) || 0), 0);
-    const saldoPendiente = Math.max(0, totalFactura - totalAbonado);
-    // ✅ Mora con días hábiles desde la FECHA de la factura
-    const interest = calculateMoratoryInterest(saldoPendiente, invoice.fecha);
+    const summary = getInvoicePaymentSummary(invoice);
+    const { abonos, totalAbonado, totalFactura, saldoBase, interest, totalConInteres } = summary;
+    const descuentoTotal = getInvoiceDiscountTotal(invoice);
 
     let header = '';
     if (type === 'reminder') {
-        header = `🌿 *Factura* 🌿\n\nHola ${clientName} 👋, esperamos que estés muy bien.\n\nTe escribimos de *EWE Esentia* para recordarte amablemente que tienes un saldo pendiente con nosotros:\n\n`;
+        header = `🌿 *Recordatorio de pago - EWE Esentia* 🌿\n\nHola ${clientName} 👋, te compartimos el resumen actualizado de tu factura:\n\n`;
     } else if (type === 'resend') {
-        header = `🌿 *Factura EWE Esentia* 🌿\nHola ${clientName} 👋, te reenviamos tu factura:\n\n`;
+        header = `🌿 *Factura EWE Esentia* 🌿\nHola ${clientName} 👋, te reenviamos el resumen de tu factura:\n\n`;
     } else {
-        header = `🌿 *¡Gracias por tu compra en EWE Esentia!* 🌿\nHola ${clientName} 👋, aquí tienes tu factura:\n\n`;
+        header = `🌿 *Factura EWE Esentia* 🌿\nHola ${clientName} 👋, aquí tienes tu factura:\n\n`;
     }
+
     let msg = header;
-    msg += `📄 *Factura:* ${numero}\n`;
-    msg += `📅 *Fecha:* ${fechaStr}\n`;
+    msg += `📄 *Factura:* ${numero}\n📅 *Fecha:* ${fechaStr}\n`;
     if (invoice.requiereEnvio && invoice.clienteDireccion) {
         const dir = [invoice.clienteDireccion, invoice.clienteDistrito, invoice.clienteCanton, invoice.clienteProvincia].filter(Boolean).join(', ');
         msg += `📍 *Envío a:* ${dir}\n`;
     }
     msg += `\n━━━━━━━━━━━━━━━━━━\n*🛍️ Detalle de productos:*\n`;
-    if (invoice.items && invoice.items.length > 0) {
-        invoice.items.forEach(item => {
-            let desc = getItemDescription(item);
-            if (item.descuentoColones > 0) desc += ` (-₡${formatMoney(item.descuentoColones)})`;
-            msg += `▪️ ${item.cantidad} x ${desc}\n   ₡${formatMoney(item.precioFinalUnitario * item.cantidad)}\n`;
-        });
-    }
+    (invoice.items || []).forEach(item => {
+        let desc = getItemDescription(item);
+        if ((parseFloat(item.descuentoColones) || 0) > 0) desc += ` (desc. -₡${formatMoney(item.descuentoColones)})`;
+        msg += `▪️ ${item.cantidad} x ${desc}\n   ₡${formatMoney((parseFloat(item.precioFinalUnitario) || 0) * (parseFloat(item.cantidad) || 0))}\n`;
+    });
     msg += `━━━━━━━━━━━━━━━━━━\n`;
+    if (descuentoTotal > 0) msg += `🏷️ *Descuento:* -₡${formatMoney(descuentoTotal)}\n`;
     msg += `Subtotal: ₡${formatMoney(invoice.subtotal || 0)}\n`;
     msg += `IVA (13%): ₡${formatMoney(invoice.impuesto || 0)}\n`;
-    if (invoice.transporte > 0) {
-        msg += `🚚 Transporte: ₡${formatMoney(invoice.transporte)}\n`;
-        if (invoice.descuentoEnvio > 0) msg += `🏷️ Desc. envío: -₡${formatMoney(invoice.descuentoEnvio)}\n`;
+    const shippingNet = parseFloat(invoice.transporte) || 0;
+    const shippingDiscount = parseFloat(invoice.descuentoEnvio) || 0;
+    if (shippingNet > 0) {
+        msg += `🚚 Transporte: ₡${formatMoney(shippingNet + shippingDiscount)}\n`;
+        if (shippingDiscount > 0) msg += `🏷️ Descuento de envío: -₡${formatMoney(shippingDiscount)}\n`;
+        msg += `🚚 Transporte neto: ₡${formatMoney(shippingNet)}\n`;
     }
     msg += `\n💰 *TOTAL: ₡${formatMoney(totalFactura)}*\n`;
-    if (abonos.length > 0) {
-        msg += `\n💳 *Pagos realizados:*\n`;
-        abonos.forEach((a, idx) => {
-            const aDate = a.fecha?.toDate ? a.fecha.toDate() : new Date(a.fecha);
-            msg += `  ${idx + 1}. ₡${formatMoney(a.monto)} - ${a.metodo} (${aDate.toLocaleDateString('es-CR')})\n`;
-        });
-        msg += `\n*Total abonado:* ₡${formatMoney(totalAbonado)}\n`;
+
+    // Solo se muestra el total abonado en recordatorios/reenvíos; se omite el listado de pagos.
+    if ((type === 'reminder' || type === 'resend') && totalAbonado > 0) {
+        msg += `💳 *Abonado:* ₡${formatMoney(totalAbonado)}\n`;
     }
-   if (saldoPendiente > 0) {
+    if (saldoBase > 0) {
         const progDateStr = interest.fechaProximoPago.toLocaleDateString('es-CR');
         const maxDateStr = interest.fechaMaximaPago.toLocaleDateString('es-CR');
-        msg += `\n⚠️ *Saldo pendiente:* ₡${formatMoney(saldoPendiente)}\n`;
+        msg += `⚠️ *Saldo pendiente:* ₡${formatMoney(totalConInteres)}\n`;
         msg += `📅 *Fecha de pago (calendario):* ${progDateStr}\n`;
         msg += `⏳ *Fecha máxima de pago (+1 día):* ${maxDateStr}\n`;
         msg += `_El pago debe efectuarse máximo 1 día después de la fecha indicada. Después de esa fecha se aplica recargo sobre el saldo pendiente (1.5% / 3.5% según tabla establecida)._\n`;
@@ -2880,20 +3227,13 @@ function buildWhatsAppMessage(invoice, type = 'invoice') {
             msg += `\n⏰ *Detalle de recargo por atraso (${interest.diasAtrasoCalendario} días):*\n`;
             msg += `📌 Porcentaje aplicado: *${interest.porcentaje}%*\n`;
             msg += `💸 Recargo actual: *₡${formatMoney(interest.monto)}*\n`;
-            msg += `💵 *Total a pagar hoy: ₡${formatMoney(interest.totalConInteres)}*\n`;
-        } else {
-            msg += `\n✅ Estás al día. Cancela a más tardar el *${maxDateStr}* para evitar recargos.\n`;
+            msg += `💵 *Total a cancelar hoy: ₡${formatMoney(totalConInteres)}*\n`;
         }
     } else {
         msg += `\n✅ *Factura totalmente pagada.* ¡Gracias!\n`;
     }
-    if (type === 'reminder') {
-        msg += `\n🙏 Te agradecemos mucho realizar el pago a la brevedad.\n`;
-        msg += `Cualquier consulta estamos con gusto 😊\n`;
-    } else {
-        msg += `\n¡Gracias por tu preferencia! 🙏🌿\n`;
-    }
-    msg += `\n💳 *SINPE Móvil:* 7295-2454\n*EWE Esentia*`;
+    msg += `\n¡Gracias por tu preferencia! 🙏🌿\n`;
+    msg += `\n💳 *SINPE Móvil:* 7295-2454\n*Titular: Wilber Calderón M.*\n*EWE Esentia*`;
     return { message: msg, interest };
 }
 
@@ -3198,15 +3538,28 @@ async function openTicketImageModal(format = 'image/png') {
     document.getElementById('ticketInvoiceNum').textContent = document.getElementById('invoiceNumber').textContent;
     document.getElementById('ticketClientName').textContent = currentClient.nombre || 'Cliente Contado';
     document.getElementById('ticketClientId').textContent = currentClient.cedula || currentClient.id || 'N/A';
-    document.getElementById('ticketItems').innerHTML = cart.map(item => {
-        let desc = `${item.cantidad} x ${getItemDescription(item)}`;
-        if (item.descuentoColones > 0) desc += ` (-₡${formatMoney(item.descuentoColones)})`;
-        return `<div class="ticket-item"><div class="ticket-item-desc">${desc}</div><div>₡${formatMoney(item.precioFinalUnitario * item.cantidad)}</div></div>`;
-    }).join('');
+    const imagePhoneLine = document.getElementById('ticketPhoneLine');
+    const imagePhone = document.getElementById('ticketPhone');
+    if (currentClient.telefono && imagePhoneLine && imagePhone) {
+        imagePhone.textContent = currentClient.telefono;
+        imagePhoneLine.style.display = 'block';
+    } else if (imagePhoneLine) imagePhoneLine.style.display = 'none';
+    const imageAddressLine = document.getElementById('ticketAddressLine');
+    const imageAddress = document.getElementById('ticketAddress');
+    if (requiresShipping && currentClient.direccion && imageAddressLine && imageAddress) {
+        imageAddress.textContent = [currentClient.direccion, currentClient.distrito, currentClient.canton, currentClient.provincia]
+            .filter(Boolean).join(', ');
+        imageAddressLine.style.display = 'block';
+    } else if (imageAddressLine) imageAddressLine.style.display = 'none';
+    document.getElementById('ticketItems').innerHTML = cart.map(buildTicketItemHTML).join('');
     document.getElementById('ticketSubtotal').textContent = `₡${formatMoney(currentSubtotal)}`;
     document.getElementById('ticketTax').textContent = `₡${formatMoney(currentIva)}`;
     document.getElementById('ticketProductsTotal').textContent = `₡${formatMoney(currentSubtotal + currentIva)}`;
     document.getElementById('ticketTotal').textContent = `₡${formatMoney(currentTotal)}`;
+    const imageShip = getShippingTotals();
+    setTicketShippingLines(imageShip.gross, imageShip.discount, imageShip.net);
+    setTicketDiscountLine(cart.reduce((sum, item) => sum + (parseFloat(item.descuentoColones) || 0), 0));
+    setTicketPaidLine(0, false);
 
     const ext = format === 'image/jpeg' ? 'jpg' : 'png';
     const blob = await generateTicketImageBlob(format, 0.92);
@@ -3286,28 +3639,22 @@ async function exportDetailTicketImage(format = 'image/png') {
         addressLine.style.display = 'none';
     }
 
-    document.getElementById('ticketItems').innerHTML = items.map(item => {
-        let desc = `${item.cantidad} x ${getItemDescription(item)}`;
-        if (item.descuentoColones > 0) desc += ` (-₡${formatMoney(item.descuentoColones)})`;
-        return `<div class="ticket-item"><div class="ticket-item-desc">${desc}</div><div>₡${formatMoney((item.precioFinalUnitario || 0) * (item.cantidad || 0))}</div></div>`;
-    }).join('');
+    document.getElementById('ticketItems').innerHTML = items.map(buildTicketItemHTML).join('');
 
     document.getElementById('ticketSubtotal').textContent = `₡${formatMoney(invoice.subtotal || 0)}`;
     document.getElementById('ticketTax').textContent = `₡${formatMoney(invoice.impuesto || 0)}`;
     document.getElementById('ticketProductsTotal').textContent = `₡${formatMoney((invoice.subtotal || 0) + (invoice.impuesto || 0))}`;
+    setTicketDiscountLine(cart.reduce((sum, item) => sum + (parseFloat(item.descuentoColones) || 0), 0));
+    setTicketPaidLine(0, false);
 
-    const transportLine = document.getElementById('ticketTransportLine');
-    const transportSpan = document.getElementById('ticketTransport');
-    if ((parseFloat(invoice.transporte) || 0) > 0) {
-        transportLine.style.display = 'flex';
-        transportSpan.textContent = (parseFloat(invoice.descuentoEnvio) || 0) > 0
-            ? `₡${formatMoney(invoice.transporte)} (desc. -₡${formatMoney(invoice.descuentoEnvio)})`
-            : `₡${formatMoney(invoice.transporte)}`;
-    } else {
-        transportLine.style.display = 'none';
-    }
+    const shippingNet = parseFloat(invoice.transporte) || 0;
+    const shippingDiscount = parseFloat(invoice.descuentoEnvio) || 0;
+    // En Firestore transporte se guarda como neto; reconstruimos el bruto para mostrarlo correctamente.
+    setTicketShippingLines(shippingNet + shippingDiscount, shippingDiscount, shippingNet);
 
     document.getElementById('ticketTotal').textContent = `₡${formatMoney(totalFactura)}`;
+    setTicketDiscountLine(getInvoiceDiscountTotal(invoice));
+    setTicketPaidLine(getInvoicePaymentSummary(invoice).totalAbonado, getInvoicePaymentSummary(invoice).totalAbonado > 0);
 
     const ext = format === 'image/jpeg' ? 'jpg' : 'png';
     const blob = await generateTicketImageBlob(format, 0.92);
