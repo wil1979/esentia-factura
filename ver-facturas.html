@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Factura EWE Esentia</title>
+  <style>
+    :root{--green:#14532d;--gold:#b8860b;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--soft:#f8fafc;--danger:#b91c1c}
+    *{box-sizing:border-box} body{font-family:Arial,sans-serif;max-width:680px;margin:0 auto;padding:16px;background:#f3f4f6;color:var(--ink)}
+    .invoice{background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 18px #00000014}.header{text-align:center;border-bottom:2px solid var(--gold);padding-bottom:14px;margin-bottom:16px}.logo{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--gold)}h1{color:var(--green);margin:5px 0;font-size:24px}.muted{color:var(--muted);font-size:13px}.info{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--soft);padding:12px;border-radius:10px;font-size:14px}.info div{min-width:0;overflow-wrap:anywhere}.section{margin-top:18px}.section h2{font-size:16px;color:var(--green);border-bottom:1px solid var(--line);padding-bottom:6px}.product{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.product-name{font-weight:700}.product-detail{font-size:12px;color:var(--muted);line-height:1.45}.right{text-align:right;white-space:nowrap}.totals{margin-top:14px;border-top:2px solid var(--line);padding-top:8px}.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.row.discount{color:var(--danger)}.row.final{font-size:19px;font-weight:700;color:var(--green);border-top:1px solid var(--line);margin-top:5px;padding-top:9px}.balance{margin-top:14px;background:#fffbeb;border:1px solid #facc15;border-radius:10px;padding:12px}.balance strong{color:#92400e}.shipping{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px}.payment{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:7px 0;font-size:14px}.qr{text-align:center;margin-top:20px;padding-top:14px;border-top:1px dashed #aaa}.qr img{width:150px;height:150px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.btn{flex:1;min-width:180px;padding:11px;border:0;border-radius:8px;background:var(--green);color:#fff;font-size:14px;cursor:pointer}.btn.secondary{background:#64748b}.facebook{text-align:center;margin-top:18px;padding:12px;background:#f0f2f5;border-radius:10px}.facebook a{color:#1877f2;text-decoration:none;font-weight:700}.loading,.error{text-align:center;padding:42px 10px}.error{color:var(--danger)}
+    @media(max-width:480px){body{padding:8px}.invoice{padding:15px}.info{grid-template-columns:1fr}.product{font-size:13px}.right{font-size:13px}.btn{min-width:100%}}
+    @media print{body{background:#fff;padding:0}.invoice{box-shadow:none;padding:0}.actions,.facebook{display:none}.qr{break-inside:avoid}}
+  </style>
+</head>
+<body>
+  <main class="invoice" id="invoice"><div id="content" class="loading">🔄 Cargando factura...</div></main>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    const app=initializeApp({apiKey:"AIzaSyDuMNZrLgxBs6CbuPp8j0iyynejt6WCpnQ",authDomain:"esentiacreditos-8345f.firebaseapp.com",projectId:"esentiacreditos-8345f",storageBucket:"esentiacreditos-8345f.firebasestorage.app",messagingSenderId:"888658236080",appId:"1:888658236080:web:506e5e2085b5a452dba175"});
+    const db=getFirestore(app), content=document.getElementById('content');
+    const money=n=>`₡${(Number(n)||0).toLocaleString('es-CR',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+    const date=v=>{const d=v?.toDate?v.toDate():new Date(v||Date.now());return isNaN(d)?'-':d.toLocaleString('es-CR')};
+    const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const params=new URLSearchParams(location.search), id=params.get('id');
+    if(!id){content.innerHTML='<div class="error">❌ No se especificó una factura.</div>';}
+    else cargar(id);
+    async function cargar(id){
+      try{
+        let snap=await getDoc(doc(db,'facturas',id));
+        let collection='facturas';
+        if(!snap.exists()){snap=await getDoc(doc(db,'facturas_rapidas',id));collection='facturas_rapidas';}
+        if(!snap.exists()){content.innerHTML='<div class="error">❌ Factura no encontrada o enlace vencido.</div>';return}
+        const f=snap.data(), items=f.items||f.productos||[], abonos=f.abonos||[], total=Number(f.total)||0;
+        const paid=abonos.reduce((a,p)=>a+(Number(p.monto)||0),0), balance=Math.max(0,total-paid);
+        const discount=items.reduce((a,p)=>a+(Number(p.descuentoColones)||0),0)+(Number(f.descuento)||0);
+        const transportNet=Number(f.transporte)||0, shippingDiscount=Number(f.descuentoEnvio)||0;
+        const address=[f.clienteDireccion,f.clienteDistrito,f.clienteCanton,f.clienteProvincia].filter(Boolean).join(', ');
+        const publicUrl=location.href;
+        content.className='';
+        content.innerHTML=`
+          <header class="header"><img class="logo" src="https://wil1979.github.io/esentia-factura/images/logo.png" alt="EWE Esentia"><h1>EWE Esentia</h1><div>Aromaterapia · Candelas · Difusores</div><div class="muted">Cartago, Costa Rica · Tel: 7295-2454</div><div class="muted">Factura: <strong>${esc(f.numero||id.slice(-8).toUpperCase())}</strong> · ${date(f.fecha)}</div></header>
+          <div class="info"><div><strong>Cliente:</strong><br>${esc(f.clienteNombre||'Cliente contado')}</div><div><strong>Teléfono:</strong><br>${esc(f.clienteTelefono||'N/A')}</div><div><strong>Cédula:</strong><br>${esc(f.clienteCedula||f.clienteId||'N/A')}</div><div><strong>Estado:</strong><br>${balance<=0?'✅ Pagada':paid>0?'⚠️ Pago parcial':'⏳ Pendiente'}</div></div>
+          ${f.requiereEnvio&&address?`<div class="section shipping"><strong>🚚 Dirección de entrega</strong><br>${esc(address)}</div>`:''}
+          <section class="section"><h2>🛍️ Detalle de productos</h2>${items.map(p=>{const qty=Number(p.cantidad)||0, unit=Number(p.precioUnitario)||Number(p.precioFinalUnitario)||0, final=Number(p.precioFinalUnitario)||0, d=Number(p.descuentoColones)||0;return `<div class="product"><div><div class="product-name">${esc(p.nombre||p.descripcion||'Producto')}</div><div class="product-detail">${esc(p.variante||p.nombreOriginal||'')} · Cantidad: ${qty}${d>0?`<br>Precio original: ${money(unit)} c/u · Descuento: -${money(d)}<br>Precio final: ${money(final)} c/u`:''}</div></div><div class="right">${money(final*qty)}</div></div>`}).join('')}</section>
+          <section class="totals"><div class="row"><span>Subtotal:</span><span>${money(f.subtotal)}</span></div>${discount>0?`<div class="row discount"><span>Descuento:</span><span>-${money(discount)}</span></div>`:''}<div class="row"><span>IVA (13%):</span><span>${money(f.impuesto)}</span></div>${transportNet>0?`<div class="row"><span>Transporte:</span><span>${money(transportNet+shippingDiscount)}</span></div>${shippingDiscount>0?`<div class="row discount"><span>Descuento de envío:</span><span>-${money(shippingDiscount)}</span></div>`:''}<div class="row"><span>Transporte neto:</span><span>${money(transportNet)}</span></div>`:''}<div class="row final"><span>TOTAL:</span><span>${money(total)}</span></div></section>
+          ${abonos.length?`<section class="section"><h2>💳 Abonos registrados</h2>${abonos.map(a=>`<div class="payment"><span>${esc(a.metodo||'Pago')} · ${date(a.fecha).split(',')[0]}</span><strong>${money(a.monto)}</strong></div>`).join('')}<div class="row"><strong>Total abonado:</strong><strong>${money(paid)}</strong></div></section>`:''}
+          ${balance>0?`<section class="balance"><strong>Saldo pendiente: ${money(balance)}</strong><br><span class="muted">Este monto no incluye recargos futuros por mora.</span></section>`:`<section class="balance" style="background:#ecfdf5;border-color:#86efac"><strong style="color:#166534">✅ Factura totalmente pagada</strong></section>`}
+          <div class="qr"><strong>Consulta esta factura en línea</strong><br><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(publicUrl)}" alt="QR de la factura"><div class="muted">Escanea el código para volver a consultar este detalle.</div></div>
+          <div class="actions"><button class="btn" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button><button class="btn secondary" onclick="navigator.share?navigator.share({title:'Factura EWE Esentia',url:location.href}):navigator.clipboard.writeText(location.href)">📤 Compartir</button></div>
+          <div class="facebook"><a href="https://www.facebook.com/profile.php?id=61579078480913" target="_blank" rel="noopener">Síguenos en Facebook para más ofertas</a><br><small>Encuentra nuevos aromas y descuentos exclusivos</small></div>`;
+      }catch(e){console.error(e);content.innerHTML='<div class="error">❌ Error al cargar la factura. Intente nuevamente.</div>'}
+    }
+  </script>
+</body>
+</html>
