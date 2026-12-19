@@ -796,7 +796,7 @@ function checkLowStockAlerts() {
 }
 
 async function loadClients() {
-    // personal.json se consulta primero para priorizar sus registros en la búsqueda.
+    // personal.json se conserva únicamente como fuente de validación del modal de alta.
     try {
         const response = await fetch(PERSONAL_JSON_URL, { cache: 'default' });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -813,23 +813,15 @@ async function loadClients() {
                 puesto: String(persona.puesto || '').trim(),
                 origen: 'personal.json'
             }));
-        console.log(`✅ Personal cargado desde personal.json: ${allPersonalClients.length}`);
+        console.log(`✅ Personal cargado para validación de altas: ${allPersonalClients.length}`);
     } catch (error) {
         allPersonalClients = [];
-        console.warn('No se pudo cargar personal.json:', error);
+        console.warn('No se pudo cargar personal.json para validación:', error);
     }
 
+    // La búsqueda y selección de clientes para facturar proviene exclusivamente de clientesBD.
     const snapshot = await db.collection('clientesBD').get();
-    const firestoreClients = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    const byCedula = new Map(firestoreClients.map(client => [String(client.cedula || '').trim(), client]));
-    const personalClients = allPersonalClients.map(persona => ({
-        ...persona,
-        ...(byCedula.get(persona.cedula) || {})
-    }));
-    const personalCedulas = new Set(personalClients.map(client => client.cedula).filter(Boolean));
-    const remainingClients = firestoreClients.filter(client => !personalCedulas.has(String(client.cedula || '').trim()));
-    // personal.json queda al inicio y los clientes restantes de Firestore después.
-    allClients = [...personalClients, ...remainingClients];
+    allClients = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 }
 
 async function loadProducts() {
@@ -1021,6 +1013,17 @@ async function saveNewClient() {
     const addressEl = document.getElementById('newClientAddress');
     if (!nombre) { alert('El nombre del cliente es obligatorio'); return; }
     if (!telefono) { alert('El teléfono es obligatorio'); return; }
+
+    // Al crear un cliente, si la cédula aparece en personal.json, verificar que el nombre coincida.
+    // No se bloquean clientes que no sean personal: pueden registrarse clientes externos normalmente.
+    if (!editId && cedula && allPersonalClients.length) {
+        const personalMatch = allPersonalClients.find(persona => normalizeString(persona.cedula) === normalizeString(cedula));
+        if (personalMatch && normalizeString(personalMatch.nombre) !== normalizeString(nombre)) {
+            alert(`La cédula ${cedula} aparece en personal.json a nombre de "${personalMatch.nombre}". Verifique el nombre antes de guardar.`);
+            return;
+        }
+    }
+
     const lat = parseFloat(addressEl.dataset.lat) || null;
     const lng = parseFloat(addressEl.dataset.lng) || null;
     const clientData = { nombre, cedula: cedula || 'N/A', telefono, direccion: direccion || '', provincia: provincia || '', canton: canton || '', distrito: distrito || '', lat, lng, ultimaActualizacion: new Date().toISOString() };
