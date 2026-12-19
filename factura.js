@@ -24,6 +24,7 @@ const ProductManager = {
 
 let allProducts = [];
 let allClients = [];
+let allPersonalClients = [];
 let allStock = new Map();
 let currentClient = null;
 let cart = [];
@@ -51,6 +52,7 @@ let inventoryExistenceReportRows = [];
 let soldProductsReportRows = [];
 const LOW_STOCK_THRESHOLD = 5;
 const PUBLIC_INVOICE_PAGE_URL = 'https://wil1979.github.io/esentia-factura/ver-factura.html';
+const PERSONAL_JSON_URL = 'https://wil1979.github.io/esentia-factura/data/personal.json';
 
 // Carga bajo demanda: evita descargar librerías pesadas que solo se usan al escanear o exportar.
 const externalScriptPromises = new Map();
@@ -794,8 +796,40 @@ function checkLowStockAlerts() {
 }
 
 async function loadClients() {
+    // personal.json se consulta primero para priorizar sus registros en la búsqueda.
+    try {
+        const response = await fetch(PERSONAL_JSON_URL, { cache: 'default' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        const personal = Array.isArray(data)
+            ? data
+            : (Array.isArray(data.personal) ? data.personal : (data.cedula || data.nombre ? [data] : []));
+        allPersonalClients = personal
+            .filter(persona => persona && (persona.cedula || persona.nombre))
+            .map(persona => ({
+                id: `personal_${String(persona.cedula || persona.nombre).trim()}`,
+                cedula: String(persona.cedula || '').trim(),
+                nombre: String(persona.nombre || '').trim(),
+                puesto: String(persona.puesto || '').trim(),
+                origen: 'personal.json'
+            }));
+        console.log(`✅ Personal cargado desde personal.json: ${allPersonalClients.length}`);
+    } catch (error) {
+        allPersonalClients = [];
+        console.warn('No se pudo cargar personal.json:', error);
+    }
+
     const snapshot = await db.collection('clientesBD').get();
-    allClients = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const firestoreClients = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const byCedula = new Map(firestoreClients.map(client => [String(client.cedula || '').trim(), client]));
+    const personalClients = allPersonalClients.map(persona => ({
+        ...persona,
+        ...(byCedula.get(persona.cedula) || {})
+    }));
+    const personalCedulas = new Set(personalClients.map(client => client.cedula).filter(Boolean));
+    const remainingClients = firestoreClients.filter(client => !personalCedulas.has(String(client.cedula || '').trim()));
+    // personal.json queda al inicio y los clientes restantes de Firestore después.
+    allClients = [...personalClients, ...remainingClients];
 }
 
 async function loadProducts() {
@@ -1017,10 +1051,15 @@ function searchClients(query) {
     const resultsDiv = document.getElementById('clientResults');
     if (!resultsDiv) return;
     if (query.length < 2) { resultsDiv.style.display = 'none'; return; }
-    const q = query.toLowerCase();
-    const filtered = allClients.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.cedula || c.id || '').toLowerCase().includes(q) || (c.telefono || '').toLowerCase().includes(q));
+    const q = query.toLowerCase().trim();
+    const filtered = allClients.filter(c =>
+        (c.nombre || '').toLowerCase().includes(q) ||
+        (c.cedula || c.id || '').toLowerCase().includes(q) ||
+        (c.telefono || '').toLowerCase().includes(q) ||
+        (c.puesto || '').toLowerCase().includes(q)
+    );
     if (filtered.length > 0) {
-        resultsDiv.innerHTML = filtered.map(c => `<div class="result-item" onclick="selectClient('${c.id}')"><div class="result-name">${c.nombre || 'Sin nombre'}</div><div class="result-meta">CC: ${c.cedula || c.id || 'N/A'} | Tel: ${c.telefono || 'N/A'}</div></div>`).join('');
+        resultsDiv.innerHTML = filtered.map(c => `<div class="result-item" onclick="selectClient('${String(c.id).replace(/'/g, "\\'")}')"><div class="result-name">${c.nombre || 'Sin nombre'}</div><div class="result-meta">CC: ${c.cedula || c.id || 'N/A'}${c.puesto ? ` | Puesto: ${c.puesto}` : ''}${c.telefono ? ` | Tel: ${c.telefono}` : ''}</div></div>`).join('');
         resultsDiv.style.display = 'block';
     } else {
         resultsDiv.innerHTML = '<div class="result-item" style="color: #999;">No se encontraron clientes</div>';
@@ -2563,7 +2602,10 @@ async function openPaymentModal(invoiceId) {
         document.getElementById('payPaid').textContent = `₡${formatMoney(totalAbonado)}`;
         document.getElementById('payBalance').textContent = `₡${formatMoney(saldo)}`;
         const amountInput = document.getElementById('paymentAmount');
-        amountInput.value = ''; amountInput.max = saldo;
+        // Se propone cancelar todo el saldo; el usuario puede editarlo para
+        // registrar un abono parcial inferior al total pendiente.
+        amountInput.value = saldo > 0 ? saldo.toFixed(2) : '';
+        amountInput.max = saldo;
         document.getElementById('paymentNote').value = '';
         document.getElementById('paymentPreview').style.display = 'none';
         document.querySelectorAll('.payment-method').forEach(el => el.classList.remove('selected'));
