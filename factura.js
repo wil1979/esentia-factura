@@ -48,6 +48,7 @@ let currentPO = null;
 let poLines = [];
 let currentEditingInvoice = null;
 let savedInvoiceForPreview = null;
+let editingCartIndex = -1;
 let inventoryExistenceReportRows = [];
 let soldProductsReportRows = [];
 const LOW_STOCK_THRESHOLD = 5;
@@ -89,6 +90,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         initLocationSelects();
         initShippingControls();
         initUberFloatingButton();
+        initMobileCartExperience();
         initPurchaseModule();
         const results = await Promise.allSettled([
             withTimeout(loadClients(), 15000, 'Clientes'),
@@ -796,7 +798,7 @@ function checkLowStockAlerts() {
 }
 
 async function loadClients() {
-    // personal.json se conserva únicamente como fuente de validación del modal de alta.
+    // personal.json se consulta primero para priorizar sus registros en la búsqueda.
     try {
         const response = await fetch(PERSONAL_JSON_URL, { cache: 'default' });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -813,15 +815,23 @@ async function loadClients() {
                 puesto: String(persona.puesto || '').trim(),
                 origen: 'personal.json'
             }));
-        console.log(`✅ Personal cargado para validación de altas: ${allPersonalClients.length}`);
+        console.log(`✅ Personal cargado desde personal.json: ${allPersonalClients.length}`);
     } catch (error) {
         allPersonalClients = [];
-        console.warn('No se pudo cargar personal.json para validación:', error);
+        console.warn('No se pudo cargar personal.json:', error);
     }
 
-    // La búsqueda y selección de clientes para facturar proviene exclusivamente de clientesBD.
     const snapshot = await db.collection('clientesBD').get();
-    allClients = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const firestoreClients = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const byCedula = new Map(firestoreClients.map(client => [String(client.cedula || '').trim(), client]));
+    const personalClients = allPersonalClients.map(persona => ({
+        ...persona,
+        ...(byCedula.get(persona.cedula) || {})
+    }));
+    const personalCedulas = new Set(personalClients.map(client => client.cedula).filter(Boolean));
+    const remainingClients = firestoreClients.filter(client => !personalCedulas.has(String(client.cedula || '').trim()));
+    // personal.json queda al inicio y los clientes restantes de Firestore después.
+    allClients = [...personalClients, ...remainingClients];
 }
 
 async function loadProducts() {
@@ -1013,17 +1023,6 @@ async function saveNewClient() {
     const addressEl = document.getElementById('newClientAddress');
     if (!nombre) { alert('El nombre del cliente es obligatorio'); return; }
     if (!telefono) { alert('El teléfono es obligatorio'); return; }
-
-    // Al crear un cliente, si la cédula aparece en personal.json, verificar que el nombre coincida.
-    // No se bloquean clientes que no sean personal: pueden registrarse clientes externos normalmente.
-    if (!editId && cedula && allPersonalClients.length) {
-        const personalMatch = allPersonalClients.find(persona => normalizeString(persona.cedula) === normalizeString(cedula));
-        if (personalMatch && normalizeString(personalMatch.nombre) !== normalizeString(nombre)) {
-            alert(`La cédula ${cedula} aparece en personal.json a nombre de "${personalMatch.nombre}". Verifique el nombre antes de guardar.`);
-            return;
-        }
-    }
-
     const lat = parseFloat(addressEl.dataset.lat) || null;
     const lng = parseFloat(addressEl.dataset.lng) || null;
     const clientData = { nombre, cedula: cedula || 'N/A', telefono, direccion: direccion || '', provincia: provincia || '', canton: canton || '', distrito: distrito || '', lat, lng, ultimaActualizacion: new Date().toISOString() };
@@ -1228,6 +1227,128 @@ function getCurrentLocation() {
 // ==========================================
 // TABS / NAVEGACIÓN
 // ==========================================
+function initMobileCartExperience() {
+    if (document.getElementById('mobileCartFab')) return;
+
+    const style = document.createElement('style');
+    style.id = 'mobileCartExperienceStyles';
+    style.textContent = `
+        #mobileCartFab { display:none; }
+        #mobileCartModal { display:none; position:fixed; inset:0; z-index:100001; background:rgba(15,23,42,.62); padding:0; }
+        #mobileCartModal.active { display:flex; align-items:flex-end; justify-content:center; }
+        #mobileCartModal .mobile-cart-sheet { width:100%; max-width:680px; height:min(94vh,760px); background:#fff; border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 -8px 35px rgba(0,0,0,.28); }
+        #mobileCartModal .mobile-cart-header { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; color:#fff; background:linear-gradient(135deg,#14532d,#2e7d32); }
+        #mobileCartModal .mobile-cart-header h3 { margin:0; font-size:1rem; }
+        #mobileCartModal .mobile-cart-close { border:0; border-radius:50%; width:34px; height:34px; color:#fff; background:rgba(255,255,255,.18); font-size:22px; cursor:pointer; }
+        #mobileCartModal .mobile-cart-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:10px 12px 18px; }
+        #mobileCartModal .mobile-cart-list { display:flex; flex-direction:column; gap:8px; }
+        #mobileCartModal .mobile-cart-card { border:1px solid #e5e7eb; border-radius:12px; padding:10px; background:#fff; }
+        #mobileCartModal .mobile-cart-card-top { display:flex; justify-content:space-between; gap:10px; }
+        #mobileCartModal .mobile-cart-name { font-weight:700; line-height:1.25; }
+        #mobileCartModal .mobile-cart-meta { color:#64748b; font-size:.8rem; margin-top:3px; }
+        #mobileCartModal .mobile-cart-tools { display:flex; align-items:center; justify-content:space-between; gap:7px; margin-top:9px; flex-wrap:wrap; }
+        #mobileCartModal .mobile-cart-tools button { min-height:34px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; padding:5px 9px; cursor:pointer; }
+        #mobileCartModal .mobile-cart-tools .danger { color:#b91c1c; border-color:#fecaca; background:#fff1f2; }
+        #mobileCartModal .mobile-cart-summary { border-top:1px solid #e5e7eb; margin-top:12px; padding-top:10px; }
+        #mobileCartModal .mobile-cart-total { display:flex; justify-content:space-between; font-weight:800; font-size:1.08rem; margin-bottom:10px; }
+        #mobileCartModal .mobile-cart-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+        #mobileCartModal .mobile-cart-actions button { min-height:40px; border:0; border-radius:9px; padding:7px 8px; cursor:pointer; background:#e2e8f0; color:#0f172a; font-size:.82rem; }
+        #mobileCartModal .mobile-cart-actions .primary { background:#166534; color:#fff; grid-column:1/-1; font-weight:700; }
+        @media (max-width: 700px) {
+            #mobileCartFab { display:flex; position:fixed; right:16px; bottom:84px; z-index:99998; width:58px; height:58px; align-items:center; justify-content:center; border:0; border-radius:50%; background:#166534; color:#fff; font-size:25px; box-shadow:0 5px 18px rgba(0,0,0,.3); cursor:pointer; }
+            #mobileCartFab .badge { position:absolute; right:-2px; top:-4px; min-width:21px; height:21px; padding:2px 5px; border-radius:12px; background:#dc2626; color:#fff; font:700 12px/17px Arial,sans-serif; }
+        }
+        @media (min-width: 701px) { #mobileCartModal { display:none !important; } }
+    `;
+    document.head.appendChild(style);
+
+    const fab = document.createElement('button');
+    fab.id = 'mobileCartFab';
+    fab.type = 'button';
+    fab.title = 'Abrir carrito';
+    fab.innerHTML = '🛒<span class="badge" id="mobileCartBadge">0</span>';
+    fab.addEventListener('click', openMobileCartModal);
+    document.body.appendChild(fab);
+
+    const modal = document.createElement('div');
+    modal.id = 'mobileCartModal';
+    modal.innerHTML = `
+        <div class="mobile-cart-sheet" role="dialog" aria-modal="true" aria-label="Carrito y facturación">
+            <div class="mobile-cart-header"><h3>🛒 Carrito y facturación</h3><button class="mobile-cart-close" type="button" onclick="closeMobileCartModal()">×</button></div>
+            <div class="mobile-cart-body">
+                <div id="mobileCartList" class="mobile-cart-list"></div>
+                <div class="mobile-cart-summary">
+                    <div class="mobile-cart-total"><span>TOTAL A PAGAR</span><span id="mobileCartTotal">₡0.00</span></div>
+                    <div class="mobile-cart-actions">
+                        <button class="primary" type="button" onclick="saveInvoice(); closeMobileCartModal();">💾 Guardar y descontar stock</button>
+                        <button type="button" onclick="clearCart();">🗑️ Limpiar</button>
+                        <button type="button" onclick="triggerTicketPrint();">🖨️ Imprimir</button>
+                        <button type="button" onclick="openTicketImageModal('image/png');">🖼️ PNG Ticket</button>
+                        <button type="button" onclick="openTicketImageModal('image/jpeg');">📷 JPG Ticket</button>
+                        <button type="button" onclick="sendWhatsApp();">📱 WhatsApp</button>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    modal.addEventListener('click', (event) => { if (event.target === modal) closeMobileCartModal(); });
+    document.body.appendChild(modal);
+    renderMobileCartModal();
+}
+
+function openMobileCartModal() {
+    renderMobileCartModal();
+    document.getElementById('mobileCartModal')?.classList.add('active');
+}
+
+function closeMobileCartModal() {
+    document.getElementById('mobileCartModal')?.classList.remove('active');
+}
+
+function renderMobileCartModal() {
+    const list = document.getElementById('mobileCartList');
+    const total = document.getElementById('mobileCartTotal');
+    const badge = document.getElementById('mobileCartBadge');
+    if (!list) return;
+    const totalItems = cart.reduce((sum, item) => sum + (parseInt(item.cantidad, 10) || 0), 0);
+    if (badge) { badge.textContent = totalItems; badge.style.display = totalItems ? 'block' : 'none'; }
+    if (total) total.textContent = `₡${formatMoney(currentTotal)}`;
+    if (!cart.length) {
+        list.innerHTML = '<div style="text-align:center;color:#64748b;padding:35px 12px;">Carrito vacío.<br>Agregue productos desde la pestaña de productos.</div>';
+        return;
+    }
+    list.innerHTML = cart.map((item, index) => `
+        <div class="mobile-cart-card">
+            <div class="mobile-cart-card-top">
+                <div><div class="mobile-cart-name">${item.nombre}</div><div class="mobile-cart-meta">₡${formatMoney(item.precioFinalUnitario)} c/u · Total: ₡${formatMoney(item.precioFinalUnitario * item.cantidad)}</div></div>
+                <strong>${item.cantidad} ud.</strong>
+            </div>
+            ${item.descuentoColones > 0 ? `<div class="mobile-cart-meta">🏷️ Descuento: -₡${formatMoney(item.descuentoColones)}</div>` : ''}
+            <div class="mobile-cart-tools">
+                <span><button type="button" onclick="updateCartItemQty(${index}, -1)">−</button><button type="button" onclick="updateCartItemQty(${index}, 1)">＋</button></span>
+                <span><button type="button" onclick="viewCartItem(${index})">👁️ Ver</button><button type="button" onclick="editCartItem(${index})">✏️ Editar</button><button class="danger" type="button" onclick="removeFromCart(${index})">🗑️ Eliminar</button></span>
+            </div>
+        </div>`).join('');
+}
+
+function viewCartItem(index) {
+    const item = cart[index];
+    if (!item) return;
+    alert(`Producto:\n${item.nombre}\n\nCantidad: ${item.cantidad}\nPrecio unitario: ₡${formatMoney(item.precioFinalUnitario)}\nTotal: ₡${formatMoney(item.precioFinalUnitario * item.cantidad)}`);
+}
+
+function editCartItem(index) {
+    const item = cart[index];
+    if (!item) return;
+    editingCartIndex = index;
+    openProductModal(item.id);
+    const qty = document.getElementById('modalQuantity');
+    const discount = document.getElementById('modalDiscount');
+    if (qty) qty.value = item.cantidad;
+    if (discount) { discount.value = item.descuentoColones || 0; discount.dispatchEvent(new Event('input', { bubbles: true })); }
+    updateModalPricePreview();
+    closeMobileCartModal();
+}
+
 function switchMobileTab(tab, button) {
     const productsPanel = document.getElementById('productsPanel');
     const cartPanel = document.getElementById('cartPanel');
@@ -1467,6 +1588,20 @@ function confirmAddToCart() {
         : (product.nombreOriginal || product.nombre);
     const descripcion = variantName ? `${baseDescription} (${variantName})` : baseDescription;
 
+    const replacement = {
+        id: String(product.id), nombre: displayName, nombreOriginal, descripcion,
+        precioUnitario: basePrice, descuentoColones, descuentoPct: discountPercent,
+        precioFinalUnitario: finalPriceUnit, cantidad: qty, stockId: stock ? stock.id : null
+    };
+
+    if (editingCartIndex >= 0 && cart[editingCartIndex]) {
+        cart[editingCartIndex] = replacement;
+        editingCartIndex = -1;
+        closeProductModal();
+        renderCart();
+        return;
+    }
+
     const existingIndex = cart.findIndex(
         item => String(item.id) === String(product.id) &&
             item.nombre === displayName &&
@@ -1477,18 +1612,7 @@ function confirmAddToCart() {
     if (existingIndex !== -1) {
         cart[existingIndex].cantidad = (parseInt(cart[existingIndex].cantidad, 10) || 0) + qty;
     } else {
-        cart.push({
-            id: String(product.id),
-            nombre: displayName,
-            nombreOriginal,
-            descripcion,
-            precioUnitario: basePrice,
-            descuentoColones: descuentoColones,
-            descuentoPct: discountPercent,
-            precioFinalUnitario: finalPriceUnit,
-            cantidad: qty,
-            stockId: stock ? stock.id : null
-        });
+        cart.push(replacement);
     }
 
     closeProductModal();
@@ -1508,7 +1632,7 @@ function renderCart() {
     if (!container) return;
     if (cart.length === 0) {
         container.innerHTML = '<div style="text-align: center; color: var(--text-light); padding: 40px 20px; font-size: 0.9rem;">Carrito vacío.<br>Agregue productos o escanee un código.</div>';
-        updateTotals(); updateCartBadge(); return;
+        updateTotals(); updateCartBadge(); renderMobileCartModal(); return;
     }
     container.innerHTML = cart.map((item, index) => {
         const product = allProducts.find(p => p.id === item.id);
@@ -1530,7 +1654,7 @@ function renderCart() {
             </div>
         </div>`;
     }).join('');
-    updateTotals(); updateCartBadge();
+    updateTotals(); updateCartBadge(); renderMobileCartModal();
 }
 
 function updateCartItemQty(index, change) {
