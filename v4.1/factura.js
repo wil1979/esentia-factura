@@ -2759,6 +2759,7 @@ function renderReceivablesList(receivables) {
                 <button class="btn btn-info btn-sm" onclick="openInvoiceDetailModal('${r.id}')">👁️ Ver Detalle</button>
                 <button class="btn btn-success btn-sm" onclick="openPaymentModal('${r.id}')">💰 Abonar</button>
                 <button class="btn btn-whatsapp btn-sm" onclick="sendReminder('${r.id}')">📱 Recordar</button>
+                <button class="btn btn-whatsapp btn-sm" onclick="sendPaymentDateConfirmation('${r.id}')">📅 Confirmar fecha</button>
             </div>
         </div>`;
     }).join('');
@@ -2805,6 +2806,48 @@ async function sendReminder(invoiceId) {
     } catch (error) {
         console.error("Error enviando recordatorio:", error);
         alert('Error al enviar el recordatorio.');
+    }
+}
+
+async function sendPaymentDateConfirmation(invoiceId) {
+    try {
+        const doc = await db.collection('facturas').doc(invoiceId).get();
+        if (!doc.exists) { alert('Factura no encontrada'); return; }
+        const factura = { id: doc.id, ...doc.data() };
+        const clienteLocal = allClients.find(c => c.id === factura.clienteId);
+        let phone = normalizePhone(clienteLocal?.telefono || factura.clienteTelefono || '');
+        if (!phone) {
+            phone = prompt('Ingrese el número de WhatsApp del cliente:');
+            if (!phone) return;
+            phone = normalizePhone(phone);
+        }
+        if (!phone || phone.length < 8) { alert('⚠️ Número de teléfono no válido para WhatsApp.'); return; }
+
+        const totalAbonado = (factura.abonos || []).reduce((sum, abono) => sum + (parseFloat(abono.monto) || 0), 0);
+        const saldo = Math.max(0, (parseFloat(factura.total) || 0) - totalAbonado);
+        const fechaFactura = factura.fecha?.toDate ? factura.fecha.toDate() : new Date(factura.fecha || Date.now());
+        const interest = calculateMoratoryInterest(saldo, fechaFactura);
+        const diasAtraso = Math.max(0, interest.diasAtrasoCalendario || 0);
+        const fechaMaxima = interest.fechaMaximaPago?.toLocaleDateString('es-CR') || '-';
+        const nombre = factura.clienteNombre || clienteLocal?.nombre || 'cliente';
+        const estadoAtraso = diasAtraso > 0
+            ? `Actualmente registra *${diasAtraso} ${diasAtraso === 1 ? 'día' : 'días'} de atraso*.`
+            : `La fecha máxima indicada es el *${fechaMaxima}*.`;
+
+        const message = `Hola ${nombre} 👋\n\n` +
+            `Le escribimos cordialmente de *EWE Esentia* para dar seguimiento a la factura *${factura.numero || 'S/N'}*.\n\n` +
+            `💰 *Saldo pendiente:* ₡${formatMoney(saldo)}\n` +
+            `${estadoAtraso}\n\n` +
+            `¿Podría ayudarnos confirmando la fecha en que tiene previsto realizar el pago? 📅\n\n` +
+            `Le agradecemos mucho su puntualidad. Nuestro trabajo depende de la responsabilidad y el cumplimiento de los pagos, y queremos cuidar juntos su buen estado de crédito. 🤝\n\n` +
+            `Si ya realizó el pago, por favor ignore este mensaje o compártanos el comprobante.\n\n` +
+            `Muchas gracias por su atención. 🌿`;
+
+        if (!confirm(`Se abrirá WhatsApp para solicitar la confirmación de pago a:\n\n${nombre}\nSaldo: ₡${formatMoney(saldo)}\n\n¿Continuar?`)) return;
+        openWhatsAppUrl(phone, message);
+    } catch (error) {
+        console.error('Error enviando confirmación de fecha de pago:', error);
+        alert('Error al preparar el mensaje de confirmación.');
     }
 }
 
